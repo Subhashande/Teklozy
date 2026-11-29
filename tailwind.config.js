@@ -10,6 +10,8 @@ export default {
         display: ['Space Grotesk', 'sans-serif'],
         body: ['Manrope', 'DM Sans', 'sans-serif'],
         manrope: ['Manrope', 'sans-serif'],
+        serif: ['Playfair Display', 'Georgia', 'serif'],
+        editorial: ['DM Sans', 'Manrope', 'sans-serif'],
       },
       colors: {
         'tk-primary': '#0088E0',

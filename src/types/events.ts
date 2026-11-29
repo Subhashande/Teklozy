@@ -120,6 +120,21 @@ export interface EventRegistration {
   projectHighlight?: string;
   motivation: string;
   status: ParticipantRegistrationStatus;
+  challengeTitle?: string;
+  paymentAmount?: number;
+  paymentStatus?: 'Pending' | 'Paid' | 'Failed';
+  orderId?: string;
+  paymentTransactionId?: string;
+  teamMembersDetailed?: {
+    fullName: string;
+    email: string;
+    phone: string;
+    college: string;
+    department?: string;
+    yearOfStudy?: string;
+    githubUrl?: string;
+    linkedinUrl?: string;
+  }[];
   submissionUrl?: string;
   createdAt: string;
   updatedAt: string;

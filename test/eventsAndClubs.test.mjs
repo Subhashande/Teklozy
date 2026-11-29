@@ -13,7 +13,7 @@ describe('TEKLOZY Events & Programs Ecosystem', () => {
   it('prominently configures Teklozy Hackathon 2026 with confirmed dates', () => {
     assert.match(eventsServiceContent, /title:\s*'Teklozy Hackathon 2026'/);
     assert.match(eventsServiceContent, /dates:\s*'19 December 2026 – 20 December 2026'/);
-    assert.match(eventsServiceContent, /duration:\s*'Two days \(48 Hours\)'/);
+    assert.match(eventsServiceContent, /duration:\s*'24 Hours \(Offline Sprint\)'/);
     assert.match(eventsServiceContent, /isFeatured:\s*true/);
   });
 

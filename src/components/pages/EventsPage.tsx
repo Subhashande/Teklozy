@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { CalendarDays, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Header } from '../sections/Header';
 import { Footer } from '../layout/Footer';
-import { EventsLandingView } from '../events/EventsLandingView';
-import { EventDetailsView } from '../events/EventDetailsView';
+import { TeklozyHackathonRedesign } from '../events/TeklozyHackathonRedesign';
 import { StudentEventsDashboardView } from '../events/StudentEventsDashboardView';
 import { EventAdminPortal } from '../events/EventAdminPortal';
 import { TeklozyEvent, EventRegistration } from '../../types/events';
@@ -36,10 +35,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
 }) => {
   const [subView, setSubView] = useState<'discover' | 'detail' | 'my-registrations' | 'admin'>(() => {
     if (initialSubView) return initialSubView;
-    if (typeof window !== 'undefined' && window.location.hash.includes('teklozy-hackathon-2026')) {
-      return 'detail';
-    }
-    return 'discover';
+    return 'detail';
   });
   const [events, setEvents] = useState<TeklozyEvent[]>(() => loadEvents());
   const [selectedSlug, setSelectedSlug] = useState<string>('teklozy-hackathon-2026');
@@ -81,11 +77,13 @@ export const EventsPage: React.FC<EventsPageProps> = ({
     setRegistrations((prev) => [reg, ...prev]);
   };
 
-  const activeEvent = events.find((e) => e.slug === selectedSlug || e.id === selectedSlug) || events[0];
+  const activeEvent =
+    events.find((e) => e.slug === selectedSlug || e.id === selectedSlug || e.isFeatured) || events[0];
   const registeredEventIds = registrations.map((r) => r.eventId);
 
   return (
-    <div className="min-h-screen bg-[#F7FAFE] text-slate-900 font-manrope">
+    <div className="min-h-screen bg-[#F7EEE3] text-slate-900 font-manrope">
+      {/* Existing unmodified Header */}
       <Header
         forceCapsule
         activeNav="events"
@@ -98,61 +96,54 @@ export const EventsPage: React.FC<EventsPageProps> = ({
         onOpenClubs={onOpenClubs}
       />
 
-      <main className="min-h-[75vh] px-4 sm:px-6 pt-24 sm:pt-28 pb-16 max-w-7xl mx-auto">
-        {subView === 'discover' && (
-          <EventsLandingView
-            events={events}
-            onSelectEvent={handleSelectEvent}
-            onOpenMyRegistrations={() => setSubView('my-registrations')}
-            onOpenAdminPortal={() => setSubView('admin')}
-            registeredEventIds={registeredEventIds}
-          />
-        )}
-
-        {subView === 'detail' && activeEvent && (
-          <EventDetailsView
-            event={activeEvent}
-            onBack={() => setSubView('discover')}
-            onRegisteredSuccess={handleRegistrationSuccess}
-            isRegistered={registeredEventIds.includes(activeEvent.id)}
-            onOpenContact={onOpenContact}
-          />
-        )}
-
+      <main className="min-h-[75vh] pt-20 sm:pt-24 pb-0">
+        {/* Sub-view: My Registered Passes */}
         {subView === 'my-registrations' && (
-          <div className="space-y-6">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-16 space-y-6">
             <button
-              onClick={() => setSubView('discover')}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-[#0088E0] transition-colors cursor-pointer"
+              onClick={() => setSubView('detail')}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#071A30] transition-colors cursor-pointer"
             >
-              <ArrowLeft size={16} /> Back to Events Catalog
+              <ArrowLeft size={16} /> Back to Hackathon Page
             </button>
             <StudentEventsDashboardView
               registrations={registrations}
               events={events}
-              onOpenEvent={(slug) => handleSelectEvent(slug)}
-              onBrowseEvents={() => setSubView('discover')}
+              onOpenEvent={() => setSubView('detail')}
+              onBrowseEvents={() => setSubView('detail')}
             />
           </div>
         )}
 
+        {/* Sub-view: Admin Management */}
         {subView === 'admin' && (
-          <div className="space-y-6">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-16 space-y-6">
             <button
-              onClick={() => setSubView('discover')}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-[#0088E0] transition-colors cursor-pointer"
+              onClick={() => setSubView('detail')}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#071A30] transition-colors cursor-pointer"
             >
-              <ArrowLeft size={16} /> Back to Events Catalog
+              <ArrowLeft size={16} /> Back to Hackathon Page
             </button>
             <EventAdminPortal
               events={events}
               onRefreshEvents={refreshData}
-              onClose={() => setSubView('discover')}
+              onClose={() => setSubView('detail')}
             />
           </div>
         )}
+
+        {/* Main View: Complete Redesigned Editorial Hackathon Experience */}
+        {(subView === 'discover' || subView === 'detail') && activeEvent && (
+          <TeklozyHackathonRedesign
+            event={activeEvent}
+            registeredEventIds={registeredEventIds}
+            onOpenMyRegistrations={() => setSubView('my-registrations')}
+            onRegisteredSuccess={handleRegistrationSuccess}
+          />
+        )}
       </main>
 
+      {/* Existing unmodified Footer */}
       <Footer
         brandName="Teklozy"
         onBackToTop={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
