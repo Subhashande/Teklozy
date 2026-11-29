@@ -424,7 +424,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
   const selectedTrackData = TRACKS_DATA.find((t) => t.id === activeTrack) || TRACKS_DATA[0];
 
   return (
-    <div className="site">
+    <div className="site tk-hackathon-site">
       {/* SECTION 1 — HERO (PRESERVED EXACTLY AS IT IS) */}
       <section className="hero" id="home">
         <div className="hero-art"></div>
