@@ -573,13 +573,32 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                 <Zap /> Offline in Guntur, AP
               </span>
             </div>
-            <div className="tk-hero-prize-pill">
-              <Trophy size={20} className="tk-hero-prize-icon" />
-              <i className="tk-hero-prize-divider" />
-              <div className="tk-hero-prize-text">
-                <b><span className="tk-price"><span className="rupee">₹</span>1 Lakh</span></b>
-                <span>PRIZE POOL</span>
+            <div className="tk-hero-prize-wrap">
+              <svg className="tk-hero-laurel left" viewBox="0 0 28 52" fill="none" aria-hidden="true">
+                <path d="M22 48C10 38 6 24 14 6" stroke="#F3B76D" strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M14 10C10 9 7 11 6 14C10 15 13 13 14 10Z" fill="#F3B76D" />
+                <path d="M11 18C7 17 4 19 3 22C7 23 10 21 11 18Z" fill="#F3B76D" />
+                <path d="M10 26C6 25 3 27 2 30C6 31 9 29 10 26Z" fill="#F3B76D" />
+                <path d="M12 34C8 33 5 35 4 38C8 39 11 37 12 34Z" fill="#F3B76D" />
+                <path d="M16 41C12 40 9 42 8 45C12 46 15 44 16 41Z" fill="#F3B76D" />
+              </svg>
+              <div className="tk-hero-prize-pill">
+                <svg className="tk-hero-prize-icon" width="24" height="24" viewBox="0 0 24 24" fill="#F3B76D" aria-hidden="true">
+                  <path d="M19 4h-2V3a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v1H5a1 1 0 0 0-1 1v3c0 2.5 1.8 4.6 4.2 5 .7 1.3 1.9 2.2 3.3 2.5V19H8a1 1 0 0 0 0 2h8a1 1 0 0 0 0-2h-3.5v-3.5c1.4-.3 2.6-1.2 3.3-2.5 2.4-.4 4.2-2.5 4.2-5V5a1 1 0 0 0-1-1ZM6 8V6h1v4.8C6.4 10.2 6 9.2 6 8Zm12 0c0 1.2-.4 2.2-1 2.8V6h1v2Z" />
+                </svg>
+                <div className="tk-hero-prize-text">
+                  <b><span className="tk-price"><span className="rupee">₹</span>1 Lakh</span></b>
+                  <span>Prize Pool</span>
+                </div>
               </div>
+              <svg className="tk-hero-laurel right" viewBox="0 0 28 52" fill="none" aria-hidden="true">
+                <path d="M22 48C10 38 6 24 14 6" stroke="#F3B76D" strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M14 10C10 9 7 11 6 14C10 15 13 13 14 10Z" fill="#F3B76D" />
+                <path d="M11 18C7 17 4 19 3 22C7 23 10 21 11 18Z" fill="#F3B76D" />
+                <path d="M10 26C6 25 3 27 2 30C6 31 9 29 10 26Z" fill="#F3B76D" />
+                <path d="M12 34C8 33 5 35 4 38C8 39 11 37 12 34Z" fill="#F3B76D" />
+                <path d="M16 41C12 40 9 42 8 45C12 46 15 44 16 41Z" fill="#F3B76D" />
+              </svg>
             </div>
           </div>
         </div>
