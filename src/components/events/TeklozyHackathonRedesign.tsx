@@ -1563,8 +1563,10 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
       {/* MOBILE STICKY BOTTOM REGISTRATION BAR */}
       <div className="tk-mobile-sticky-bar" role="region" aria-label="Quick registration">
         <div className="tk-mobile-sticky-info">
-          <b><span className="tk-price"><span className="rupee">₹</span>1,00,000</span> in prizes</b>
-          <span>19–20 Dec 2026 · <span className="tk-price"><span className="rupee">₹</span>150</span>/person</span>
+          <b><span className="tk-price"><span className="rupee">₹</span>1 Lakh</span> in prizes</b>
+          <span>
+            {Math.max(0, Math.floor((new Date('2026-12-19T09:00:00+05:30').getTime() - Date.now()) / 86400000))} days left to register
+          </span>
         </div>
         <button
           type="button"

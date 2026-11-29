@@ -248,7 +248,7 @@ button:hover,.pill-button:hover{transform:translateY(-2px)}
 .reveal{will-change:opacity,transform}
 .reveal.visible{animation:revealSettle .75s cubic-bezier(.2,.75,.25,1) both}
 
-.section-heading h2 em{background:linear-gradient(100deg,#e7a75e,#f5c17d 55%,#d78c4b);background-clip:text;-webkit-background-clip:text;color:transparent}
+.section-heading h2 em{color:#d78c4b}
 @media(max-width:760px){
  .countdown-strip{grid-template-columns:1fr;gap:10px;margin:22px 18px;padding:20px 18px}
  .countdown-panel{padding:5px 0}
@@ -824,41 +824,61 @@ button:hover,.pill-button:hover{transform:translateY(-2px)}
     padding-bottom: 72px;
   }
 
+  .tk-journey-section.event-details-layout {
+    padding: 24px 0 36px;
+    gap: 24px;
+  }
+
+  .tk-journey-section .journey-main {
+    grid-row: 1 !important;
+  }
+
+  .tk-journey-section .event-sidebar {
+    grid-row: 2 !important;
+  }
+
   .tk-hack-hero {
     flex-direction: column;
     align-items: stretch;
     min-height: auto !important;
     height: auto !important;
-    padding-top: 82px !important;
+    padding-top: 74px !important;
     padding-bottom: 0 !important;
     background: #071A30 !important;
   }
 
   .tk-hack-hero .hero-content {
-    padding: 16px 22px 8px !important;
+    order: 1;
+    padding: 10px 20px 4px !important;
     max-width: 100% !important;
   }
 
   .tk-hack-hero .hero-content > p {
     color: #E4EAF0 !important;
     font-size: 15px !important;
-    line-height: 1.6 !important;
+    line-height: 1.55 !important;
     max-width: 100% !important;
+    margin-bottom: 20px !important;
+  }
+
+  .tk-hack-hero .hero-proof {
+    margin-top: 18px !important;
   }
 
   .tk-hack-hero .hero-ctas {
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: 10px;
   }
 
   .tk-hack-hero .hero-art {
+    order: 2;
     position: relative !important;
     inset: auto !important;
     left: auto !important;
     width: 100% !important;
-    height: 340px !important;
-    margin-top: 20px;
+    height: 230px !important;
+    margin-top: 12px;
     background: linear-gradient(180deg, #071A30 0%, rgba(7, 26, 48, 0) 24%), url('/hackathon-hero.png') no-repeat center top / cover !important;
     opacity: 1 !important;
     mix-blend-mode: normal !important;
@@ -892,14 +912,15 @@ button:hover,.pill-button:hover{transform:translateY(-2px)}
     gap: 2px;
   }
 
-  .tk-mobile-sticky-info b {
+  .tk-mobile-sticky-info b,
+  .tk-mobile-sticky-info b span {
     font-family: 'DM Sans', sans-serif;
     font-size: 14px;
     font-weight: 800;
     color: #071A30;
   }
 
-  .tk-mobile-sticky-info span {
+  .tk-mobile-sticky-info > span {
     font-family: 'DM Sans', sans-serif;
     font-size: 11.5px;
     font-weight: 600;
