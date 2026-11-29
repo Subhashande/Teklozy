@@ -527,7 +527,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
           </p>
           <div className="hero-ctas">
             <button className="pill-button pale" onClick={() => openRegistration()}>
-              <span>Register now (<span className="tk-price"><span className="rupee">₹</span>150</span>/person)</span> <ArrowUpRight />
+              Register now <ArrowUpRight />
             </button>
             <button
               className="pill-button outline"
@@ -618,7 +618,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                   </span>
                 </div>
                 <a
-                  href="https://www.google.com/maps/place/Chalapathi+Institute+of+Engineering+and+Technology/@16.3703827,80.4333333,17z/data=!3m1!4b1"
+                  href="https://www.google.com/maps/place/Chalapathi+Institute+of+Engineering+and+Technology/@16.3703827,80.4333333,17z/data=!3m1!4b1!4m6!3m5!1s0x3a358b23d0f761c1:0x38b09fed35a46ce5!8m2!3d16.3703827!4d80.4359082"
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ fontSize: '12.5px', fontWeight: 700, color: '#9d4d32', display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}
@@ -1114,7 +1114,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
           <div className="tk-venue-map-wrap">
             <iframe
               title="Chalapathi Institute of Engineering and Technology Map"
-              src="https://www.google.com/maps?q=16.3703827,80.4359082&hl=en&z=17&output=embed"
+              src="https://maps.google.com/maps?q=Chalapathi+Institute+of+Engineering+and+Technology,+Guntur&ll=16.3703827,80.4359082&z=16&output=embed"
               style={{ width: '100%', height: '100%', border: 0 }}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
@@ -1131,7 +1131,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
               <small style={{ color: '#888', display: 'block', marginTop: '4px' }}>Reporting Time: <b>Saturday, 19 December 2026 • 9:00 AM IST</b></small>
             </div>
             <a
-              href="https://www.google.com/maps/place/Chalapathi+Institute+of+Engineering+and+Technology/@16.3703827,80.4333333,17z/data=!3m1!4b1"
+              href="https://www.google.com/maps/place/Chalapathi+Institute+of+Engineering+and+Technology/@16.3703827,80.4333333,17z/data=!3m1!4b1!4m6!3m5!1s0x3a358b23d0f761c1:0x38b09fed35a46ce5!8m2!3d16.3703827!4d80.4359082"
               target="_blank"
               rel="noopener noreferrer"
               className="pill-button dark"
