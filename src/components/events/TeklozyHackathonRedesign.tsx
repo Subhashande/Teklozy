@@ -618,7 +618,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                   </span>
                 </div>
                 <a
-                  href="https://www.google.com/maps/place/Chalapathi+Institute+of+Engineering+and+Technology/@16.3703827,80.4333333,17z/data=!3m1!4b1!4m6!3m5!1s0x3a358b23d0f761c1:0x38b09fed35a46ce5!8m2!3d16.3703827!4d80.4359082"
+                  href="https://www.google.com/maps/search/?api=1&query=Chalapathi+Institute+of+Engineering+and+Technology,+Lam,+Guntur"
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ fontSize: '12.5px', fontWeight: 700, color: '#9d4d32', display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}
@@ -1131,7 +1131,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
               <small style={{ color: '#888', display: 'block', marginTop: '4px' }}>Reporting Time: <b>Saturday, 19 December 2026 • 9:00 AM IST</b></small>
             </div>
             <a
-              href="https://www.google.com/maps/place/Chalapathi+Institute+of+Engineering+and+Technology/@16.3703827,80.4333333,17z/data=!3m1!4b1!4m6!3m5!1s0x3a358b23d0f761c1:0x38b09fed35a46ce5!8m2!3d16.3703827!4d80.4359082"
+              href="https://www.google.com/maps/search/?api=1&query=Chalapathi+Institute+of+Engineering+and+Technology,+Lam,+Guntur"
               target="_blank"
               rel="noopener noreferrer"
               className="pill-button dark"
