@@ -96,7 +96,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
         onOpenClubs={onOpenClubs}
       />
 
-      <main className="min-h-[75vh] pt-20 sm:pt-24 pb-0">
+      <main className="min-h-[75vh] pt-0 pb-0">
         {/* Sub-view: My Registered Passes */}
         {subView === 'my-registrations' && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-16 space-y-6">
