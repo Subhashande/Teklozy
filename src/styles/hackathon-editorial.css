@@ -900,6 +900,20 @@ button:hover,.pill-button:hover{transform:translateY(-2px)}
     max-width: 100% !important;
   }
 
+  .tk-hack-hero .event-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    background: rgba(7, 26, 48, 0.72);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #E2E8F0;
+  }
+
   .tk-hack-hero .hero-pretitle {
     margin-top: 12px !important;
   }
@@ -959,10 +973,10 @@ button:hover,.pill-button:hover{transform:translateY(-2px)}
     left: auto !important;
     width: 100% !important;
     flex: 1 1 auto;
-    min-height: 220px !important;
+    min-height: 250px !important;
     height: auto !important;
     margin-top: 10px;
-    background: linear-gradient(180deg, #071A30 0%, rgba(7, 26, 48, 0) 22%), url('/hackathon-hero.png') no-repeat center top / cover !important;
+    background: linear-gradient(180deg, #071A30 0%, rgba(7, 26, 48, 0) 24%), url('/hackathon-hero.png') no-repeat 65% top / cover !important;
     opacity: 1 !important;
     mix-blend-mode: normal !important;
     z-index: 1 !important;

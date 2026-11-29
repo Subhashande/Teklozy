@@ -111,13 +111,6 @@ export const Header: React.FC<HeaderProps> = ({
         isScrolled ? 'border-slate-900/10 shadow-[0_8px_24px_-20px_rgba(15,23,42,0.4)]' : 'border-transparent'
       }`}
     >
-      <a
-        href="#main"
-        onClick={skipToContent}
-        className="absolute left-4 top-2 z-10 -translate-y-[200%] rounded-lg bg-[#10233F] px-4 py-2.5 text-sm font-semibold text-white focus:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0088E0]"
-      >
-        Skip to content
-      </a>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <nav
           aria-label="Main Navigation"
