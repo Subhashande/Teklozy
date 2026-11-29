@@ -506,7 +506,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
   return (
     <div className="site tk-hackathon-site">
       {/* SECTION 1 — HERO (PRESERVED EXACTLY AS IT IS) */}
-      <section className="hero" id="home">
+      <section className="tk-hack-hero" id="home">
         <div className="hero-art"></div>
         <div className="hero-vignette"></div>
         <div className="hero-orbit orbit-one"></div>
@@ -1559,6 +1559,21 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
           </div>
         </div>
       )}
+
+      {/* MOBILE STICKY BOTTOM REGISTRATION BAR */}
+      <div className="tk-mobile-sticky-bar" role="region" aria-label="Quick registration">
+        <div className="tk-mobile-sticky-info">
+          <b><span className="tk-price"><span className="rupee">₹</span>1,00,000</span> in prizes</b>
+          <span>19–20 Dec 2026 · <span className="tk-price"><span className="rupee">₹</span>150</span>/person</span>
+        </div>
+        <button
+          type="button"
+          className="tk-mobile-sticky-btn"
+          onClick={() => openRegistration()}
+        >
+          Register <ArrowUpRight size={15} />
+        </button>
+      </div>
     </div>
   );
 };

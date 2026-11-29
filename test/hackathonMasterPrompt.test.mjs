@@ -58,7 +58,7 @@ describe('Teklozy Hackathon 2026 Unified Tabs & Updates Quality Gate', () => {
     assert.match(redesignCode, /className="tk-ps-domains"/);
     assert.match(redesignCode, /className="tk-ps-list"/);
     assert.match(redesignCode, /VENUE &amp; LOCATION ADDRESS/);
-    assert.match(cssCode, /\.hero h1\{[^}]*color:#FFFFFF !important/);
+    assert.match(cssCode, /\.tk-hack-hero h1\{[^}]*color:#FFFFFF !important/);
     assert.match(cssCode, /\.tk-venue-map-wrap\s*\{[^}]*height:\s*220px/);
   });
 
@@ -80,7 +80,8 @@ describe('Teklozy Hackathon 2026 Unified Tabs & Updates Quality Gate', () => {
   });
 
   test('6. PRESERVED SECTIONS: Hero, Schedule, Prizes, Venue Map, Registration Modal', () => {
-    assert.match(redesignCode, /className="hero"/);
+    assert.match(redesignCode, /className="tk-hack-hero"/);
+    assert.match(redesignCode, /className="tk-mobile-sticky-bar"/);
     assert.match(redesignCode, /Intermediate evaluation after 12 hours/i);
     assert.match(redesignCode, /Final submission and evaluation after 24 hours/i);
     assert.match(redesignCode, /50,000/);
