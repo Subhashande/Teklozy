@@ -290,6 +290,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
   const [openFaq, setOpenFaq] = useState<number>(0);
   const [activeScheduleDay, setActiveScheduleDay] = useState<'day1' | 'day2'>('day1');
   const [dialog, setDialog] = useState<string>('');
+  const [formError, setFormError] = useState<string>('');
 
   // Registration Modal State
   const [regOpen, setRegOpen] = useState<boolean>(false);
@@ -304,7 +305,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
     phone: '',
     college: '',
     department: '',
-    year: '3rd Year (Junior)',
+    year: '3rd Year',
     github: '',
     linkedin: '',
     teamName: '',
@@ -325,13 +326,17 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
       linkedin: string;
     }>
   >([
-    { name: '', email: '', phone: '', college: '', department: '', year: '3rd Year (Junior)', github: '', linkedin: '' },
-    { name: '', email: '', phone: '', college: '', department: '', year: '3rd Year (Junior)', github: '', linkedin: '' },
-    { name: '', email: '', phone: '', college: '', department: '', year: '3rd Year (Junior)', github: '', linkedin: '' },
+    { name: '', email: '', phone: '', college: '', department: '', year: '3rd Year', github: '', linkedin: '' },
+    { name: '', email: '', phone: '', college: '', department: '', year: '3rd Year', github: '', linkedin: '' },
+    { name: '', email: '', phone: '', college: '', department: '', year: '3rd Year', github: '', linkedin: '' },
   ]);
 
-  const updateReg = (k: string, v: unknown) => setReg((p) => ({ ...p, [k]: v }));
+  const updateReg = (k: string, v: unknown) => {
+    setFormError('');
+    setReg((p) => ({ ...p, [k]: v }));
+  };
   const updateMember = (index: number, k: string, v: string) => {
+    setFormError('');
     setAdditionalMembers((prev) => {
       const copy = [...prev];
       copy[index] = { ...copy[index], [k]: v };
@@ -344,9 +349,74 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
   const openRegistration = (preselectedTrack?: string, preselectedProblem?: string) => {
     setStep(0);
     setRegDone(false);
+    setFormError('');
+    setDialog('');
     if (preselectedTrack) updateReg('track', preselectedTrack);
     if (preselectedProblem) updateReg('problem', preselectedProblem);
     setRegOpen(true);
+  };
+
+  const closeRegistrationModal = () => {
+    setRegOpen(false);
+    setFormError('');
+    setDialog('');
+  };
+
+  const validateStep0 = (): boolean => {
+    if (!reg.name.trim()) {
+      setFormError('Please enter the Team Leader full name.');
+      return false;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!reg.email.trim() || !emailRegex.test(reg.email.trim())) {
+      setFormError('Please enter a valid email address for the Team Leader.');
+      return false;
+    }
+    if (reg.phone.replace(/\D/g, '').length < 10) {
+      setFormError('Please enter a valid 10-digit mobile number for the Team Leader.');
+      return false;
+    }
+    if (!reg.college.trim()) {
+      setFormError('Please enter your college / institution name.');
+      return false;
+    }
+    if (!reg.department.trim()) {
+      setFormError('Please enter your department / branch.');
+      return false;
+    }
+    setFormError('');
+    return true;
+  };
+
+  const validateStep1 = (): boolean => {
+    if (!reg.teamName.trim()) {
+      setFormError('Please enter a team name before continuing.');
+      return false;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const extraCount = reg.teamSize - 1;
+    for (let i = 0; i < extraCount; i++) {
+      const m = additionalMembers[i];
+      const num = i + 2;
+      if (!m.name.trim()) {
+        setFormError(`Please enter Member ${num} full name.`);
+        return false;
+      }
+      if (!m.email.trim() || !emailRegex.test(m.email.trim())) {
+        setFormError(`Please enter a valid email address for Member ${num}.`);
+        return false;
+      }
+      if (m.phone.replace(/\D/g, '').length < 10) {
+        setFormError(`Please enter a valid 10-digit phone number for Member ${num}.`);
+        return false;
+      }
+      if (!m.college.trim()) {
+        setFormError(`Please enter college / institution name for Member ${num}.`);
+        return false;
+      }
+    }
+    setFormError('');
+    return true;
   };
 
   const navigateToTab = (tab: InfoTab) => {
@@ -376,6 +446,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
 
   const handleCompleteRegistration = async () => {
     setIsProcessing(true);
+    setFormError('');
     try {
       const extraCount = reg.teamSize - 1;
       const detailedMembers: TeamMember[] = additionalMembers.slice(0, extraCount).map((m, idx) => ({
@@ -393,15 +464,25 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
       const regResult = await registerForEvent({
         eventId: 'teklozy-hackathon-2026',
         eventTitle: 'Teklozy Hackathon 2026',
-        name: reg.name.trim(),
+        fullName: reg.name.trim(),
         email: reg.email.trim(),
         phone: reg.phone.trim(),
         college: reg.college.trim(),
-        academicYear: reg.year,
-        track: reg.track,
-        challengeTitle: reg.problem,
+        degree: 'B.Tech / Undergraduate',
+        branch: reg.department.trim() || 'Computer Science',
+        currentYear: reg.year,
+        location: 'Chalapathi Institute of Engineering and Technology, Guntur',
+        participationType: 'Team',
         teamName: reg.teamName.trim(),
         teamSize: reg.teamSize,
+        teamMembers: detailedMembers,
+        preferredDomain: reg.track,
+        technicalSkills: TRACKS_DATA.find((t) => t.name === reg.track)?.skills || [],
+        experienceLevel: 'Intermediate',
+        githubUrl: reg.github.trim() || undefined,
+        linkedinUrl: reg.linkedin.trim() || undefined,
+        motivation: `Selected Challenge: ${reg.problem} (${reg.track})`,
+        challengeTitle: reg.problem,
         paymentAmount: totalFee,
         paymentStatus: 'paid',
         teamMembersDetailed: detailedMembers,
@@ -412,10 +493,9 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
         onRegisteredSuccess(regResult);
       }
       setRegDone(true);
-    } catch {
-      setDialog('Registration completed in local mode. Pass generated.');
-      setConfirmedPassId(`TK-EVT-2026-${Math.floor(10000 + Math.random() * 90000)}`);
-      setRegDone(true);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to complete registration. Please check your details.';
+      setFormError(msg);
     } finally {
       setIsProcessing(false);
     }
@@ -1065,9 +1145,9 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
 
       {/* REGISTRATION MODAL (PRESERVED EXACTLY AS IT IS) */}
       {regOpen && (
-        <div className="registration-backdrop" onClick={() => setRegOpen(false)}>
+        <div className="registration-backdrop" onClick={closeRegistrationModal}>
           <div className="registration-modal" onClick={(e) => e.stopPropagation()}>
-            <button className="registration-close" onClick={() => setRegOpen(false)}>
+            <button className="registration-close" onClick={closeRegistrationModal}>
               <X />
             </button>
 
@@ -1098,6 +1178,11 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
 
                 <div className="registration-layout">
                   <div className="registration-stage">
+                    {formError && (
+                      <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '10px 14px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 600, marginBottom: '14px' }}>
+                        {formError}
+                      </div>
+                    )}
                     {/* STEP 0: TEAM LEADER DETAILS */}
                     {step === 0 && (
                       <>
@@ -1158,11 +1243,11 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                           <label>
                             Year of study *
                             <select value={reg.year} onChange={(e) => updateReg('year', e.target.value)}>
-                              <option>1st Year (Freshman)</option>
-                              <option>2nd Year (Sophomore)</option>
-                              <option>3rd Year (Junior)</option>
-                              <option>4th Year (Senior)</option>
-                              <option>Postgraduate / Alumni</option>
+                              <option value="1st Year">1st Year</option>
+                              <option value="2nd Year">2nd Year</option>
+                              <option value="3rd Year">3rd Year</option>
+                              <option value="4th Year">4th Year</option>
+                              <option value="Postgraduate / Alumni">Postgraduate / Alumni</option>
                             </select>
                           </label>
                           <label>
@@ -1242,11 +1327,23 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                             >
                               {TRACKS_DATA.find((t) => t.name === reg.track)?.problems.map((p) => (
                                 <option key={p.title} value={p.title}>
-                                  {p.title}
+                                  {p.title} — {p.concept.slice(0, 65)}...
                                 </option>
                               ))}
                             </select>
                           </label>
+                          {(() => {
+                            const activeProb = TRACKS_DATA.find((t) => t.name === reg.track)?.problems.find((p) => p.title === reg.problem);
+                            if (!activeProb) return null;
+                            return (
+                              <div className="full-field" style={{ background: '#fff8ed', border: '1px solid #f3dfc4', borderRadius: '10px', padding: '12px 14px', fontSize: '12.5px', color: '#102942', lineHeight: 1.5 }}>
+                                <strong style={{ color: '#9d4d32', display: 'block', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '3px' }}>
+                                  Selected Statement: {activeProb.title}
+                                </strong>
+                                {activeProb.concept}
+                              </div>
+                            );
+                          })()}
 
                           {/* Dynamic additional member fields */}
                           {Array.from({ length: reg.teamSize - 1 }).map((_, idx) => (
@@ -1401,14 +1498,8 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                     <button
                       className="pill-button dark"
                       onClick={() => {
-                        if (step === 0 && (!reg.name || !reg.email || !reg.phone || !reg.college)) {
-                          setDialog('Please complete all required Team Leader details before continuing.');
-                          return;
-                        }
-                        if (step === 1 && !reg.teamName) {
-                          setDialog('Please enter a team name before continuing.');
-                          return;
-                        }
+                        if (step === 0 && !validateStep0()) return;
+                        if (step === 1 && !validateStep1()) return;
                         setStep(step + 1);
                       }}
                     >
@@ -1444,7 +1535,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                 <p>
                   Your registration for Teklozy Hackathon 2026 has been confirmed. Pass ID: <b>{confirmedPassId}</b>. Please present this at Chalapathi Institute, Guntur on Dec 19 at 9:00 AM IST.
                 </p>
-                <button className="pill-button dark" onClick={() => setRegOpen(false)}>
+                <button className="pill-button dark" onClick={closeRegistrationModal}>
                   Done <ArrowUpRight />
                 </button>
               </div>

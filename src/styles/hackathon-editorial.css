@@ -85,7 +85,7 @@
 .registration-fields input,.registration-fields select,.registration-fields textarea{border-radius:10px;background:#fff;border:1px solid #ded5ca;padding:14px 14px;font-size:12px;transition:border-color .2s,box-shadow .2s}
 .registration-fields input::placeholder,.registration-fields textarea::placeholder{color:#a49a8f}
 .registration-fields input:focus,.registration-fields select:focus,.registration-fields textarea:focus{border-color:#3979b5;box-shadow:0 0 0 3px #3979b51a}
-.registration-summary{border-radius:18px;overflow:hidden;background:#0b223d;color:white;border:1px solid #1e466a;box-shadow:0 14px 30px #0b223d20;display:flex;flex-direction:column}
+.registration-summary{border-radius:18px;overflow:hidden;background:#0b223d;color:white;border:1px solid #1e466a;box-shadow:0 14px 30px #0b223d20;display:flex;flex-direction:column;align-self:start;height:fit-content}
 .summary-art{min-height:142px;padding:21px 20px;background:linear-gradient(120deg,#071a30e8,#0b2946c9),url('/hackathon-hero.png') center 43%/cover;display:flex;flex-direction:column;justify-content:center;gap:9px}
 .summary-art>span{font-size:8px;letter-spacing:1.6px;color:#f2c17d;font-weight:900}
 .summary-art>b{font-family:'Playfair Display';font-size:25px;line-height:1.03}
