@@ -81,7 +81,8 @@ describe('Teklozy Hackathon 2026 Unified Tabs & Updates Quality Gate', () => {
 
   test('6. PRESERVED SECTIONS: Hero, Schedule, Prizes, Venue Map, Registration Modal', () => {
     assert.match(redesignCode, /className="tk-hack-hero"/);
-    assert.match(redesignCode, /className="tk-mobile-sticky-bar"/);
+    assert.match(redesignCode, /tk-mobile-sticky-bar/);
+    assert.match(redesignCode, /tk-hero-prize-pill/);
     assert.match(redesignCode, /Intermediate evaluation after 12 hours/i);
     assert.match(redesignCode, /Final submission and evaluation after 24 hours/i);
     assert.match(redesignCode, /50,000/);

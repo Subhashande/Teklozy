@@ -291,6 +291,8 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
   const [activeScheduleDay, setActiveScheduleDay] = useState<'day1' | 'day2'>('day1');
   const [dialog, setDialog] = useState<string>('');
   const [formError, setFormError] = useState<string>('');
+  const [showMobileStickyBar, setShowMobileStickyBar] = useState<boolean>(false);
+  const [showMobileStickyBar, setShowMobileStickyBar] = useState<boolean>(false);
 
   // Registration Modal State
   const [regOpen, setRegOpen] = useState<boolean>(false);
@@ -444,6 +446,33 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
     return () => io.disconnect();
   }, []);
 
+  // Show mobile sticky bottom registration bar only after scrolling past Hero
+  useEffect(() => {
+    const heroEl = document.getElementById('home');
+    if (!heroEl) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowMobileStickyBar(!entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(heroEl);
+    return () => observer.disconnect();
+  }, []);
+
+  // Show mobile sticky bottom bar only after scrolling past the hero section
+  useEffect(() => {
+    const handleScroll = () => {
+      const heroEl = document.getElementById('home');
+      if (!heroEl) return;
+      const rect = heroEl.getBoundingClientRect();
+      setShowMobileStickyBar(rect.bottom <= 90);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   const handleCompleteRegistration = async () => {
     setIsProcessing(true);
     setFormError('');
@@ -543,6 +572,14 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
             <span>
               <Zap /> Offline in Guntur, AP
             </span>
+          </div>
+          <div className="tk-hero-prize-pill">
+            <Trophy size={20} className="tk-hero-prize-icon" />
+            <i className="tk-hero-prize-divider" />
+            <div className="tk-hero-prize-text">
+              <b><span className="tk-price"><span className="rupee">₹</span>1 Lakh</span></b>
+              <span>PRIZE POOL</span>
+            </div>
           </div>
         </div>
         <div className="hero-side-note">
@@ -1561,7 +1598,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
       )}
 
       {/* MOBILE STICKY BOTTOM REGISTRATION BAR */}
-      <div className="tk-mobile-sticky-bar" role="region" aria-label="Quick registration">
+      <div className={`tk-mobile-sticky-bar ${showMobileStickyBar ? 'visible' : ''}`} role="region" aria-label="Quick registration">
         <div className="tk-mobile-sticky-info">
           <b><span className="tk-price"><span className="rupee">₹</span>1 Lakh</span> in prizes</b>
           <span>
