@@ -564,20 +564,22 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
               <Play /> Explore the experience
             </button>
           </div>
-          <div className="hero-proof">
-            <span>
-              <Users /> 24-hour innovation sprint
-            </span>
-            <span>
-              <Zap /> Offline in Guntur, AP
-            </span>
-          </div>
-          <div className="tk-hero-prize-pill">
-            <Trophy size={20} className="tk-hero-prize-icon" />
-            <i className="tk-hero-prize-divider" />
-            <div className="tk-hero-prize-text">
-              <b><span className="tk-price"><span className="rupee">₹</span>1 Lakh</span></b>
-              <span>PRIZE POOL</span>
+          <div className="tk-hero-bottom-row">
+            <div className="hero-proof">
+              <span>
+                <Users /> 24-hour innovation sprint
+              </span>
+              <span>
+                <Zap /> Offline in Guntur, AP
+              </span>
+            </div>
+            <div className="tk-hero-prize-pill">
+              <Trophy size={20} className="tk-hero-prize-icon" />
+              <i className="tk-hero-prize-divider" />
+              <div className="tk-hero-prize-text">
+                <b><span className="tk-price"><span className="rupee">₹</span>1 Lakh</span></b>
+                <span>PRIZE POOL</span>
+              </div>
             </div>
           </div>
         </div>
