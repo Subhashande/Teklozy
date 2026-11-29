@@ -292,7 +292,6 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
   const [dialog, setDialog] = useState<string>('');
   const [formError, setFormError] = useState<string>('');
   const [showMobileStickyBar, setShowMobileStickyBar] = useState<boolean>(false);
-  const [showMobileStickyBar, setShowMobileStickyBar] = useState<boolean>(false);
 
   // Registration Modal State
   const [regOpen, setRegOpen] = useState<boolean>(false);
