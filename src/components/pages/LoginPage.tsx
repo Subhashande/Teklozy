@@ -522,11 +522,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 </form>
 
                 {/* 5. Divider */}
-                <div className="relative my-2 flex items-center justify-center">
-                  <div className="border-t border-slate-200 w-full" />
-                  <span className="bg-white px-3 text-[10px] font-semibold text-slate-400 uppercase tracking-wider relative">
+                <div className="my-2.5 flex items-center gap-3">
+                  <div className="border-t border-slate-200 flex-1" />
+                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider whitespace-nowrap">
                     Or login with
                   </span>
+                  <div className="border-t border-slate-200 flex-1" />
                 </div>
 
                 {/* 6. Social Sign In Buttons (Google, GitHub / Campus SSO) */}

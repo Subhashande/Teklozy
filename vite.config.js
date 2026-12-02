@@ -194,6 +194,7 @@ function teklozyApiMiddleware(serverEnv) {
 export default defineConfig(({ mode }) => {
   const serverEnv = loadEnv(mode, process.cwd(), '');
   return {
+    envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
     plugins: [react(), teklozyApiMiddleware(serverEnv)],
     server: {
       port: 5599,

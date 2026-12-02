@@ -2,8 +2,8 @@ import { verifyCashfreeOrder } from './cashfreeHandler.js';
 import { syncHackathonRegistrationToSheet } from './sheetsHandler.js';
 
 function getSupabaseConfig(env = process.env) {
-  const supabaseUrl = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/, '');
-  const anonKey = (env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
+  const supabaseUrl = (env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/, '');
+  const anonKey = (env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
   const serviceRoleKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (!supabaseUrl || !anonKey) {
     throw new Error('Supabase URL or Anon Key is not configured on the server.');
