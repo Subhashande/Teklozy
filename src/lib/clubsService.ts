@@ -592,6 +592,34 @@ export async function getClubBySlug(slug: string): Promise<TeklozyClub | null> {
 export async function submitClubApplication(
   input: Omit<ClubApplication, 'id' | 'createdAt' | 'updatedAt' | 'status'>
 ): Promise<ClubApplication> {
+  // In browser with Supabase configured, submit through the verified server-side endpoint
+  if (typeof window !== 'undefined' && isSupabaseConfigured) {
+    const session = await getValidSession();
+    if (!session?.access_token) {
+      throw new Error('Please log in with Google, GitHub, or email before applying to a club.');
+    }
+
+    const { resumeBase64Url: _omitBase64, ...safePayload } = input;
+    const response = await fetch('/api/clubs/apply', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify(safePayload),
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok || !data.application) {
+      throw new Error(data.error || 'Could not submit club application. Please try again.');
+    }
+
+    const confirmedApp = data.application as ClubApplication;
+    const existing = loadApplications().filter((a) => a.id !== confirmedApp.id);
+    saveApplications([confirmedApp, ...existing]);
+    return confirmedApp;
+  }
+
   const existing = loadApplications();
 
   // Check duplicate application for same email + club
@@ -678,6 +706,17 @@ export async function submitClubApplication(
     }
   }
 
+  // Push club application row to Clubs Google Sheet via server-side API
+  if (typeof window !== 'undefined') {
+    fetch('/api/sheets/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'club', payload: application }),
+    }).catch((err) => {
+      console.warn('Google Sheets club sync skipped/failed:', err);
+    });
+  }
+
   return application;
 }
 
@@ -759,6 +798,10 @@ export async function getAllClubApplications(clubId?: string): Promise<ClubAppli
               reviewerNotes: r.reviewer_notes || [],
               membershipId: r.membership_id,
               membershipIssuedAt: r.membership_issued_at,
+              sheetsSynced: Boolean(r.sheets_synced),
+              sheetsSyncError: r.sheets_sync_error || undefined,
+              sheetsSyncedAt: r.sheets_synced_at || undefined,
+              sheetsWorksheetName: r.sheets_worksheet_name || undefined,
             }));
             saveApplications(mapped);
             return mapped;
@@ -834,23 +877,20 @@ export async function updateClubApplicationStatus(
   apps[index] = updated;
   saveApplications(apps);
 
-  if (isSupabaseConfigured) {
+  if (typeof window !== 'undefined' && isSupabaseConfigured) {
     try {
       const session = await getValidSession();
-      if (session) {
-        await fetch(`${SUPABASE_URL}/rest/v1/club_applications?id=eq.${applicationId}`, {
+      if (session?.access_token) {
+        await fetch('/api/clubs/status', {
           method: 'PATCH',
           headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${session.access_token}`,
             'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({
+            applicationId,
             status: newStatus,
-            reviewer_notes: notes,
-            membership_id: membershipId || null,
-            membership_issued_at: membershipIssuedAt || null,
-            updated_at: now,
+            membershipId,
           }),
         });
       }

@@ -35,7 +35,7 @@ export const INITIAL_EVENTS: TeklozyEvent[] = [
     isFeatured: true,
     isPublished: true,
     about:
-      'Teklozy Hackathon 2026 is an intense 24-hour offline student innovation sprint. Bring together your squad of 2 to 4 members to prototype production-ready solutions across Agriculture, Medical, and Finance domains with real mentor guidance and a ₹1,00,000 prize pool.',
+      'Teklozy Hackathon 2026 is an intense 24-hour offline student innovation sprint. Bring together your squad of 2 to 4 members to prototype production-ready solutions across Agriculture, Medical, and Finance domains with real mentor guidance, a ₹50,000 prize pool, and internship opportunities for top performers.',
     themes: [
       {
         title: 'Agriculture: AquaShare & ExportSure',
@@ -43,8 +43,8 @@ export const INITIAL_EVENTS: TeklozyEvent[] = [
         isProvisional: false,
       },
       {
-        title: 'Medical: ClaimCare AI & OTSync',
-        description: 'Hospital insurance claim risk prediction and operation theatre schedule re-optimization.',
+        title: 'Medical: ClaimCare AI & Blood Transfusion Safety and Traceability',
+        description: 'Hospital insurance claim risk prediction and end-to-end blood unit tracking, expiry monitoring, and request coordination.',
         isProvisional: false,
       },
       {
@@ -87,7 +87,7 @@ export const INITIAL_EVENTS: TeklozyEvent[] = [
       },
       {
         question: 'When will problem statements be finalized?',
-        answer: 'The 6 core challenges (AquaShare, ExportSure, ClaimCare AI, OTSync, NetPay, PayShield) across Agriculture, Medical, and Finance are published on this page.',
+        answer: 'The 6 core challenges (AquaShare, ExportSure, ClaimCare AI, Blood Transfusion Safety and Traceability, NetPay, PayShield) across Agriculture, Medical, and Finance are published on this page.',
       },
       {
         question: 'Can team members be from different colleges?',
@@ -96,9 +96,9 @@ export const INITIAL_EVENTS: TeklozyEvent[] = [
     ],
     placeholders: {
       venue: 'To be announced (Offline Venue — View Map for Location Details)',
-      prizes: 'To be announced (₹1,00,000 Total Prize Pool: ₹50k, ₹30k, ₹20k)',
+      prizes: 'To be announced (₹50,000 Total Prize Pool: ₹25k, ₹15k, ₹10k + Internship Opportunities)',
       sponsors: 'To be announced (Industry partner invitations underway)',
-      finalProblems: 'To be announced (AquaShare, ExportSure, ClaimCare AI, OTSync, NetPay, PayShield)',
+      finalProblems: 'To be announced (AquaShare, ExportSure, ClaimCare AI, Blood Transfusion Safety and Traceability, NetPay, PayShield)',
     },
     provisionalSchedule: [
       {
@@ -136,7 +136,7 @@ export const INITIAL_EVENTS: TeklozyEvent[] = [
           { time: '11:00–11:30 AM', title: 'Final Code Submissions', description: 'Hard cutoff for GitHub repositories.' },
           { time: '11:30 AM', title: '24-Hour Hackathon Ends', description: 'Official end of the 24-hour sprint duration.' },
           { time: '11:40 AM–12:10 PM', title: 'Top 4 Finalist Presentations', description: 'Live pitch presentations on stage before the executive jury.' },
-          { time: '12:10–12:40 PM', title: 'Jury Deliberation, Awards & Closing', description: 'Presentation of ₹1,00,000 in awards and certificates.' },
+          { time: '12:10–12:40 PM', title: 'Jury Deliberation, Awards & Closing', description: 'Presentation of ₹50,000 in awards, internship fast-tracks, and certificates.' },
           { time: '12:40–01:40 PM', title: 'Lunch & Departure', description: 'Celebratory lunch and equipment handover.' },
         ],
       },
@@ -341,7 +341,48 @@ export async function getEventBySlug(slug: string): Promise<TeklozyEvent | null>
   return events.find((e) => e.slug === slug || e.id === slug) || null;
 }
 
-export async function registerForEvent(input: Omit<EventRegistration, 'id' | 'createdAt' | 'updatedAt' | 'status'>): Promise<EventRegistration> {
+export async function registerForEvent(
+  input: Omit<EventRegistration, 'id' | 'createdAt' | 'updatedAt' | 'status'> & {
+    termsAccepted?: boolean;
+    termsVersion?: string;
+    orderId?: string;
+  }
+): Promise<EventRegistration> {
+  // For Teklozy Hackathon 2026 in browser with Supabase configured, use the verified server-side endpoint
+  if (input.eventId === 'teklozy-hackathon-2026' && typeof window !== 'undefined' && isSupabaseConfigured) {
+    const session = await getValidSession();
+    if (!session?.access_token) {
+      throw new Error('Authentication required. Please log in with Google, GitHub, or email before registering.');
+    }
+
+    const response = await fetch('/api/hackathon/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify(input),
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok || !data.registration) {
+      throw new Error(data.error || 'Could not complete hackathon registration. Please try again.');
+    }
+
+    const confirmedReg = data.registration as EventRegistration;
+    const existing = loadRegistrations().filter((r) => r.id !== confirmedReg.id);
+    saveRegistrations([confirmedReg, ...existing]);
+
+    const events = loadEvents();
+    const eventIdx = events.findIndex((e) => e.id === input.eventId);
+    if (eventIdx !== -1) {
+      events[eventIdx].currentRegistrations = (events[eventIdx].currentRegistrations || 0) + 1;
+      saveEvents(events);
+    }
+
+    return confirmedReg;
+  }
+
   const existing = loadRegistrations();
 
   // Duplicate registration check: same email for same event
@@ -418,13 +459,95 @@ export async function registerForEvent(input: Omit<EventRegistration, 'id' | 'cr
     }
   }
 
+  // Push registration row to Hackathon Google Sheet via server-side API
+  if (typeof window !== 'undefined') {
+    fetch('/api/sheets/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'hackathon', payload: registration }),
+    }).catch((err) => {
+      console.warn('Google Sheets hackathon sync skipped/failed:', err);
+    });
+  }
+
   return registration;
 }
 
-export async function getStudentEventRegistrations(email?: string): Promise<EventRegistration[]> {
-  const registrations = loadRegistrations();
-  if (!email) return registrations;
-  return registrations.filter((r) => r.email.toLowerCase() === email.toLowerCase());
+export async function getStudentEventRegistrations(email?: string, userId?: string): Promise<EventRegistration[]> {
+  const local = loadRegistrations();
+  let remote: EventRegistration[] = [];
+
+  if (isSupabaseConfigured) {
+    try {
+      const session = await getValidSession();
+      if (session?.access_token) {
+        const uid = userId || session.user.id;
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/hackathon_registrations?user_id=eq.${encodeURIComponent(uid)}&order=created_at.desc`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          }
+        );
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows)) {
+            remote = rows.map((r: any) => {
+              const [domainPart, challengePart] = String(r.track || '').split(' — ');
+              return {
+                id: r.registration_id || r.id,
+                eventId: r.event_id || 'teklozy-hackathon-2026',
+                eventTitle: r.event_title || 'Teklozy Hackathon 2026',
+                studentId: r.user_id,
+                fullName: r.team_leader_name || r.leader_name || '',
+                email: r.email || r.leader_email || '',
+                phone: r.phone || r.leader_phone || '',
+                college: r.college || r.leader_college || '',
+                degree: 'B.Tech / Undergraduate',
+                branch: r.leader_department || '',
+                currentYear: r.leader_year || '',
+                location: 'Chalapathi Institute of Engineering and Technology, Guntur',
+                participationType: 'Team',
+                teamName: r.team_name,
+                teamSize: r.team_size,
+                teamMembers: r.participants || [],
+                preferredDomain: domainPart || r.challenge_domain || '',
+                challengeTitle: challengePart || r.challenge_name || '',
+                technicalSkills: [],
+                experienceLevel: 'Intermediate',
+                githubUrl: r.leader_github || undefined,
+                linkedinUrl: r.leader_linkedin || undefined,
+                motivation: `Selected Challenge: ${challengePart || r.challenge_name || ''} (${domainPart || r.challenge_domain || ''})`,
+                paymentAmount: r.total_fee,
+                paymentStatus: r.payment_status,
+                paymentReference: r.payment_reference || undefined,
+                status: r.registration_status || r.status || 'Submitted',
+                createdAt: r.created_at,
+                updatedAt: r.updated_at,
+              };
+            });
+          }
+        }
+      }
+    } catch {
+      // fallback to local cache
+    }
+  }
+
+  const byId = new Map<string, EventRegistration>();
+  for (const r of [...remote, ...local]) {
+    if (!byId.has(r.id)) byId.set(r.id, r);
+  }
+  const merged = Array.from(byId.values());
+  if (!email && !userId) return merged;
+  return merged.filter(
+    (r) =>
+      (userId && r.studentId === userId) ||
+      (email && r.email.toLowerCase() === email.toLowerCase()) ||
+      (email && r.teamMembers?.some((m) => m.email.toLowerCase() === email.toLowerCase()))
+  );
 }
 
 export async function getAllEventRegistrations(): Promise<EventRegistration[]> {

@@ -146,6 +146,12 @@ export interface ClubApplication {
   // If accepted:
   membershipId?: string;
   membershipIssuedAt?: string;
+
+  // Google Sheets sync status:
+  sheetsSynced?: boolean;
+  sheetsSyncError?: string;
+  sheetsSyncedAt?: string;
+  sheetsWorksheetName?: string;
 }
 
 export interface ClubMembership {

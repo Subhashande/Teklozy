@@ -422,7 +422,7 @@ ${currentUrl}`;
 
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold leading-[1.08] tracking-tight text-white">
               Teklozy Hackathon{' '}
-              <span className="bg-gradient-to-r from-white via-sky-100 to-sky-300 bg-clip-text text-transparent">
+              <span className="text-sky-300">
                 2026
               </span>
             </h1>
@@ -811,6 +811,16 @@ ${currentUrl}`;
                 </div>
 
                 {/* Additional participant perk badge */}
+                <div className="p-4 sm:p-5 rounded-2xl border border-amber-300/60 bg-gradient-to-r from-[#071A30] to-[#0E3258] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm">
+                  <div className="flex items-center gap-2.5">
+                    <Sparkles size={18} className="text-[#F3B76D] shrink-0" />
+                    <span><strong className="text-[#F7D098]">Internship Opportunities:</strong> Top performers qualify for direct internship interviews with Teklozy &amp; partner teams.</span>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[#F7D098] shrink-0">
+                    Career Fast-Track
+                  </span>
+                </div>
+
                 <div className="p-4 sm:p-5 rounded-2xl border border-slate-200/80 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-slate-600">
                   <div className="flex items-center gap-2">
                     <Award size={18} className="text-[#0088E0] shrink-0" />

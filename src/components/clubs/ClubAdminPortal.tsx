@@ -458,6 +458,21 @@ export const ClubAdminPortal: React.FC<ClubAdminPortalProps> = ({
                             >
                               {app.status}
                             </span>
+                            <span
+                              className={`mt-1 block text-[10px] font-semibold ${
+                                app.sheetsSynced
+                                  ? 'text-emerald-600'
+                                  : app.sheetsSyncError
+                                  ? 'text-red-500'
+                                  : 'text-slate-400'
+                              }`}
+                            >
+                              {app.sheetsSynced
+                                ? 'Sheets Synced'
+                                : app.sheetsSyncError
+                                ? 'Sheets Sync Failed'
+                                : 'Sheets Pending'}
+                            </span>
                           </td>
                           <td className="p-3.5 text-right">
                             <button

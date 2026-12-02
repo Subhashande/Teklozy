@@ -35,15 +35,23 @@ import {
   CreditCard,
   Gift,
   FileText,
+  Briefcase,
+  UserPlus,
+  LogIn,
 } from 'lucide-react';
 import { TeklozyEvent, EventRegistration, TeamMember } from '../../types/events';
 import { registerForEvent } from '../../lib/eventsService';
+import { getSavedProfile, getValidSession } from '../../lib/supabase';
+import { HACKATHON_TERMS, HACKATHON_TERMS_VERSION } from '../../lib/hackathonTerms';
+import { HackathonPassCard } from './HackathonPassCard';
 
 interface TeklozyHackathonRedesignProps {
   event?: TeklozyEvent;
   registeredEventIds?: string[];
   onOpenMyRegistrations?: () => void;
   onRegisteredSuccess?: (reg: EventRegistration) => void;
+  onOpenLogin?: (mode?: 'login' | 'signup') => void;
+  onOpenProfile?: () => void;
 }
 
 type InfoTab = 'overview' | 'problems' | 'timeline' | 'submission' | 'prizes' | 'rules' | 'faq';
@@ -92,12 +100,12 @@ const TRACKS_DATA = [
     id: 'health',
     name: 'Medical',
     tag: 'HEALTH / WELLBEING',
-    desc: 'Make clinical care more accessible, connected, and reliable. Tackle hospital insurance friction and critical operating theatre delays.',
+    desc: 'Make clinical care more accessible, connected, and reliable. Tackle hospital insurance friction and end-to-end blood unit traceability.',
     icon: <HeartPulse size={20} />,
     tone: 'health',
     image: '/track-healthcare.jpg',
-    challenge: 'How might machine intelligence predict hospital claim repudiations and dynamically orchestrate emergency surgeries?',
-    skills: ['Clinical NLP', 'Constraint Optimization', 'FHIR / Health Tech', 'FastAPI'],
+    challenge: 'How might we predict hospital insurance claim repudiations and ensure end-to-end blood unit safety and traceability?',
+    skills: ['Clinical NLP', 'QR / Barcode Traceability', 'Inventory Expiry Alerts', 'FastAPI / React'],
     problems: [
       {
         id: 'claimcare-ai',
@@ -108,12 +116,12 @@ const TRACKS_DATA = [
         demoConcept: 'Hospital claims desk view: Uploads a test patient packet and identifies missing pre-authorization timestamps or unbundled codes with a one-click amendment draft.',
       },
       {
-        id: 'otsync',
-        title: 'OTSync',
-        concept: 'Operation theatre scheduling optimisation, demonstrating how an emergency case can automatically reshuffle the schedule.',
-        whyItMatters: 'Every 15-minute delay in emergency surgical intervention escalates patient risk. Manual re-scheduling across multiple theatres causes severe cascade delays.',
-        solutionDirection: 'Design an intelligent constraint-satisfaction scheduling engine that models surgeon specialties, sterile turnaround times, and equipment dependencies to reshuffle elective cases seamlessly.',
-        demoConcept: 'Live OT Gantt chart showing active theatres where injecting an emergency case automatically evaluates alternatives and reassigns elective procedures without cancellations.',
+        id: 'blood-transfusion-safety',
+        title: 'Blood Transfusion Safety and Traceability',
+        concept: 'End-to-end blood unit tracking from collection to transfusion with real-time inventory, expiry monitoring, and hospital request coordination.',
+        whyItMatters: 'Hospitals and blood banks face difficulties tracking blood units from collection to transfusion, maintaining accurate inventory, monitoring expiry dates, and coordinating blood requests — leading to delays, wastage, and patient safety risks.',
+        solutionDirection: 'Build a QR/barcode-driven blood lifecycle tracker with blood-group inventory dashboards, automated FEFO (First-Expired, First-Out) expiry alerts, and urgent hospital-to-blood-bank request matching.',
+        demoConcept: 'Live blood bank & hospital portal: Scan a blood bag QR to trace donor-to-bedside history, trigger near-expiry alerts, and fulfill an emergency O-negative hospital request in real time.',
       },
     ],
   },
@@ -211,7 +219,7 @@ const FAQS_DATA = [
   ],
   [
     'What are the prizes and participant rewards?',
-    'First prize: ₹50,000 | Second prize: ₹30,000 | Third prize: ₹20,000 (Total prize pool: ₹1,00,000). In addition, every participant receives an official participation certificate and physical Teklozy Hackathon merchandise.',
+    'First prize: ₹25,000 | Second prize: ₹15,000 | Third prize: ₹10,000 (Total prize pool: ₹50,000), plus internship opportunities for top performers. In addition, every participant receives an official participation certificate and physical Teklozy Hackathon merchandise.',
   ],
   [
     'Do we need a finished project before the hackathon?',
@@ -283,6 +291,8 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
   registeredEventIds = [],
   onOpenMyRegistrations,
   onRegisteredSuccess,
+  onOpenLogin,
+  onOpenProfile,
 }) => {
   const [activeTab, setActiveTab] = useState<InfoTab>('overview');
   const [activeTrack, setActiveTrack] = useState<string>('agri');
@@ -295,9 +305,13 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
 
   // Registration Modal State
   const [regOpen, setRegOpen] = useState<boolean>(false);
+  const [authGateOpen, setAuthGateOpen] = useState<boolean>(false);
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
+  const [termsModalOpen, setTermsModalOpen] = useState<boolean>(false);
   const [step, setStep] = useState<number>(0);
   const [regDone, setRegDone] = useState<boolean>(false);
   const [confirmedPassId, setConfirmedPassId] = useState<string>('');
+  const [confirmedRegistration, setConfirmedRegistration] = useState<EventRegistration | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   const [reg, setReg] = useState({
@@ -347,13 +361,34 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
 
   const totalFee = reg.teamSize * 150;
 
-  const openRegistration = (preselectedTrack?: string, preselectedProblem?: string) => {
+  const openRegistration = async (preselectedTrack?: string, preselectedProblem?: string) => {
     setStep(0);
     setRegDone(false);
+    setTermsAccepted(false);
     setFormError('');
     setDialog('');
     if (preselectedTrack) updateReg('track', preselectedTrack);
     if (preselectedProblem) updateReg('problem', preselectedProblem);
+
+    const session = await getValidSession();
+    if (!session) {
+      setAuthGateOpen(true);
+      return;
+    }
+
+    const meta = (session.user.user_metadata || {}) as Record<string, string | undefined>;
+    const savedProfile = getSavedProfile(session.user.id);
+    setReg((prev) => ({
+      ...prev,
+      name: prev.name || savedProfile.fullName || meta.full_name || '',
+      email: prev.email || session.user.email || '',
+      phone: prev.phone || savedProfile.phone || meta.phone || '',
+      college: prev.college || savedProfile.college || meta.college || '',
+      department: prev.department || savedProfile.branch || meta.branch || '',
+      year: savedProfile.year || meta.year || prev.year,
+      github: prev.github || savedProfile.githubUrl || meta.github_url || '',
+      linkedin: prev.linkedin || savedProfile.linkedinUrl || meta.linkedin_url || '',
+    }));
     setRegOpen(true);
   };
 
@@ -473,6 +508,10 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
   }, []);
 
   const handleCompleteRegistration = async () => {
+    if (!termsAccepted) {
+      setFormError('Please accept the Hackathon Terms & Conditions (including the Non-Refundable Fee Policy) before paying.');
+      return;
+    }
     setIsProcessing(true);
     setFormError('');
     try {
@@ -489,9 +528,11 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
         role: `Member ${idx + 2}`,
       }));
 
+      const session = await getValidSession();
       const regResult = await registerForEvent({
         eventId: 'teklozy-hackathon-2026',
         eventTitle: 'Teklozy Hackathon 2026',
+        studentId: session?.user?.id,
         fullName: reg.name.trim(),
         email: reg.email.trim(),
         phone: reg.phone.trim(),
@@ -512,11 +553,14 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
         motivation: `Selected Challenge: ${reg.problem} (${reg.track})`,
         challengeTitle: reg.problem,
         paymentAmount: totalFee,
-        paymentStatus: 'paid',
+        paymentStatus: 'Pending',
+        termsAccepted,
+        termsVersion: HACKATHON_TERMS_VERSION,
         teamMembersDetailed: detailedMembers,
       });
 
       setConfirmedPassId(regResult.id);
+      setConfirmedRegistration(regResult);
       if (onRegisteredSuccess) {
         onRegisteredSuccess(regResult);
       }
@@ -565,19 +609,18 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
             </button>
           </div>
           <div className="tk-hero-bottom-row">
-            <div className="hero-proof">
-              <span>
-                <Users /> 24-hour innovation sprint
-              </span>
-              <span>
-                <Zap /> Offline in Guntur, AP
-              </span>
-            </div>
             <div className="tk-hero-prize-pill">
               <Trophy size={20} className="tk-hero-prize-icon" />
               <div className="tk-hero-prize-text">
-                <b><span className="tk-price"><span className="rupee">₹</span>1 Lakh</span></b>
+                <b><span className="tk-price"><span className="rupee">₹</span>50,000</span></b>
                 <span>Prize Pool</span>
+              </div>
+            </div>
+            <div className="tk-hero-prize-pill">
+              <Briefcase size={20} className="tk-hero-prize-icon" />
+              <div className="tk-hero-prize-text">
+                <b>Internship Offers</b>
+                <span>For Top Performers</span>
               </div>
             </div>
           </div>
@@ -960,26 +1003,114 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                   </div>
                   <h2>
                     Total Prize Pool:<br />
-                    <em><span className="rupee">₹</span>1,00,000.</em>
+                    <em><span className="rupee">₹</span>50,000.</em>
                   </h2>
                 </div>
                 <p>
-                  Merit-based cash prizes for the top three teams, plus participation certificates and hackathon merchandise for every participant.
+                  Merit-based cash prizes for the top three teams, internship opportunities for top performers, plus participation certificates and hackathon merchandise for every participant.
                 </p>
               </div>
 
-              <div className="tk-overview-summary" style={{ marginTop: '10px', marginBottom: '24px' }}>
+              <div className="tk-overview-summary" style={{ marginTop: '10px', marginBottom: '20px' }}>
                 <div className="tk-overview-stat" style={{ border: '2px solid #f3b76d', background: '#071A30', color: '#fff' }}>
                   <small style={{ color: '#f3b76d' }}>FIRST PRIZE</small>
-                  <b style={{ color: '#fff', fontSize: '26px' }}><span className="rupee">₹</span>50,000</b>
+                  <b style={{ color: '#fff', fontSize: '26px' }}><span className="rupee">₹</span>25,000</b>
                 </div>
                 <div className="tk-overview-stat">
                   <small>SECOND PRIZE</small>
-                  <b style={{ fontSize: '24px' }}><span className="rupee">₹</span>30,000</b>
+                  <b style={{ fontSize: '24px' }}><span className="rupee">₹</span>15,000</b>
                 </div>
                 <div className="tk-overview-stat">
                   <small>THIRD PRIZE</small>
-                  <b style={{ fontSize: '24px' }}><span className="rupee">₹</span>20,000</b>
+                  <b style={{ fontSize: '24px' }}><span className="rupee">₹</span>10,000</b>
+                </div>
+              </div>
+
+              {/* Attractive Internship Opportunities Spotlight */}
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #071A30 0%, #0D2D4F 55%, #123962 100%)',
+                  border: '2px solid rgba(243, 183, 109, 0.72)',
+                  borderRadius: '20px',
+                  padding: '26px',
+                  marginBottom: '22px',
+                  color: '#fff',
+                  boxShadow: '0 18px 38px rgba(7, 26, 48, 0.22)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '16px',
+                }}
+              >
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                    <div
+                      style={{
+                        width: '48px',
+                        height: '48px',
+                        borderRadius: '14px',
+                        background: 'rgba(243, 183, 109, 0.18)',
+                        border: '1.5px solid rgba(243, 183, 109, 0.55)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Briefcase size={24} color="#f3b76d" />
+                    </div>
+                    <div>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 800, letterSpacing: '1.3px', color: '#f3b76d', textTransform: 'uppercase', marginBottom: '3px' }}>
+                        <Sparkles size={13} /> Career Fast-Track • Exclusive Bonus
+                      </div>
+                      <h3 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: '#FFFFFF', letterSpacing: '-0.3px' }}>
+                        Internship Offers for Top Performers
+                      </h3>
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: '9999px',
+                      background: 'linear-gradient(90deg, #F3B76D 0%, #F7D098 100%)',
+                      color: '#071A30',
+                      fontSize: '12px',
+                      fontWeight: 800,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    Top Performers Eligible
+                  </span>
+                </div>
+
+                <p style={{ fontSize: '14px', lineHeight: 1.6, color: '#DCE6F2', margin: 0 }}>
+                  Winning squads and standout individual builders earn direct internship opportunities and fast-track engineering interviews with Teklozy and partner product teams.
+                </p>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                  {[
+                    'Direct Internship Interviews',
+                    'Fast-Track Engineering Roles',
+                    'Mentor Endorsement & PPO Path',
+                  ].map((perk) => (
+                    <span
+                      key={perk}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '6px 12px',
+                        borderRadius: '9999px',
+                        background: 'rgba(255, 255, 255, 0.08)',
+                        border: '1px solid rgba(243, 183, 109, 0.32)',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        color: '#F8FAFC',
+                      }}
+                    >
+                      <CheckCircle2 size={13} color="#f3b76d" />
+                      {perk}
+                    </span>
+                  ))}
                 </div>
               </div>
 
@@ -1043,6 +1174,34 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                     <p style={{ margin: 0, fontSize: '13.5px', color: '#55595f', lineHeight: 1.6 }}>{r.desc}</p>
                   </div>
                 ))}
+              </div>
+
+              {/* Official Terms & Non-Refundable Fee Policy */}
+              <div style={{ marginTop: '28px', background: '#071A30', color: '#fff', borderRadius: '18px', padding: '24px', border: '1px solid rgba(243, 183, 109, 0.4)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '14px' }}>
+                  <div>
+                    <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '1.2px', color: '#f3b76d', textTransform: 'uppercase', display: 'block' }}>
+                      TERMS &amp; REFUND POLICY · {HACKATHON_TERMS_VERSION}
+                    </span>
+                    <h3 style={{ margin: '4px 0 0', fontSize: '20px', fontWeight: 800, color: '#fff' }}>
+                      Participation, Payment &amp; Non-Refundable Fee Terms
+                    </h3>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  {HACKATHON_TERMS.map((section) => (
+                    <div key={section.id} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', padding: '14px 16px' }}>
+                      <h4 style={{ margin: '0 0 8px', fontSize: '14px', fontWeight: 800, color: '#F7D098' }}>
+                        {section.heading}
+                      </h4>
+                      <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', color: '#CBD5E1', lineHeight: 1.55 }}>
+                        {section.points.map((pt, idx) => (
+                          <li key={idx}>{pt}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -1479,8 +1638,49 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                           </div>
 
                           <div className="secure-note">
-                            <ShieldCheck /> Cashfree Hosted Checkout Integration • Secure sandbox verification active.
+                            <ShieldCheck /> Cashfree Hosted Checkout Integration • Once paid, the registration fee is non-refundable.
                           </div>
+
+                          <label
+                            style={{
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: '10px',
+                              marginTop: '12px',
+                              padding: '12px 14px',
+                              borderRadius: '12px',
+                              background: '#FAF0E4',
+                              border: '1px solid #EADDCF',
+                              fontSize: '12.5px',
+                              color: '#071A30',
+                              cursor: 'pointer',
+                              lineHeight: 1.45,
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={termsAccepted}
+                              onChange={(e) => {
+                                setTermsAccepted(e.target.checked);
+                                setFormError('');
+                              }}
+                              style={{ marginTop: '2px', width: '16px', height: '16px', flexShrink: 0, accentColor: '#071A30' }}
+                            />
+                            <span>
+                              I accept the{' '}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  setTermsModalOpen(true);
+                                }}
+                                style={{ background: 'none', border: 'none', padding: 0, color: '#0088E0', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}
+                              >
+                                Hackathon Terms &amp; Conditions
+                              </button>
+                              , including that <strong>registration fees are strictly non-refundable once paid</strong> (except duplicate/wrong-amount charges or event cancellation by Teklozy).
+                            </span>
+                          </label>
                         </div>
                       </>
                     )}
@@ -1558,7 +1758,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                 </div>
               </>
             ) : (
-              <div className="registration-success">
+              <div className="registration-success" style={{ maxHeight: '80vh', overflowY: 'auto' }}>
                 <div className="success-icon">
                   <CheckCircle2 />
                 </div>
@@ -1570,13 +1770,145 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                   <em>way to build.</em>
                 </h2>
                 <p>
-                  Your registration for Teklozy Hackathon 2026 has been confirmed. Pass ID: <b>{confirmedPassId}</b>. Please present this at Chalapathi Institute, Guntur on Dec 19 at 9:00 AM IST.
+                  Your registration for Teklozy Hackathon 2026 has been confirmed. Your unique Pass ID is <b>{confirmedPassId}</b> — save or print your QR pass below, and view it anytime in your Profile.
                 </p>
-                <button className="pill-button dark" onClick={closeRegistrationModal}>
-                  Done <ArrowUpRight />
-                </button>
+
+                {confirmedRegistration && (
+                  <div style={{ width: '100%', marginTop: '14px', marginBottom: '16px' }}>
+                    <HackathonPassCard registration={confirmedRegistration} compact />
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
+                  <button
+                    type="button"
+                    className="pill-button dark"
+                    onClick={() => {
+                      closeRegistrationModal();
+                      if (typeof window !== 'undefined') {
+                        window.location.hash = '#passes';
+                      } else if (onOpenProfile) {
+                        onOpenProfile();
+                      }
+                    }}
+                  >
+                    View Pass in Passes <ArrowUpRight />
+                  </button>
+                  <button
+                    type="button"
+                    className="back-button"
+                    onClick={closeRegistrationModal}
+                  >
+                    Done
+                  </button>
+                </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ACCOUNT REQUIRED POPUP BEFORE REGISTRATION */}
+      {authGateOpen && (
+        <div className="dialog-backdrop" onClick={() => setAuthGateOpen(false)}>
+          <div className="dialog" style={{ maxWidth: '460px', textAlign: 'left', padding: '28px' }} onClick={(e) => e.stopPropagation()}>
+            <button className="dialog-close" onClick={() => setAuthGateOpen(false)} aria-label="Close">
+              <X />
+            </button>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 12px', borderRadius: '9999px', background: '#E3F1FB', color: '#0B4F85', fontSize: '11px', fontWeight: 800, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: '12px' }}>
+              <ShieldCheck size={14} /> Account Required
+            </div>
+            <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#071A30', margin: '0 0 8px', lineHeight: 1.2 }}>
+              Create an account to register
+            </h3>
+            <p style={{ fontSize: '13.5px', lineHeight: 1.55, color: '#475569', margin: '0 0 20px' }}>
+              Before registering for Teklozy Hackathon 2026, please create a student account or log in. Your unique Pass ID, QR entry pass, and team details will be saved directly to your Profile.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <button
+                type="button"
+                className="pill-button dark"
+                style={{ width: '100%', justifyContent: 'center' }}
+                onClick={() => {
+                  setAuthGateOpen(false);
+                  if (typeof window !== 'undefined') {
+                    window.sessionStorage.setItem('teklozy_post_auth_return', 'hackathon');
+                  }
+                  if (onOpenLogin) {
+                    onOpenLogin('signup');
+                  } else if (typeof window !== 'undefined') {
+                    window.location.hash = '#login?mode=signup';
+                  }
+                }}
+              >
+                <UserPlus size={16} /> Create Student Account (Sign Up)
+              </button>
+              <button
+                type="button"
+                className="back-button"
+                style={{ width: '100%', justifyContent: 'center', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                onClick={() => {
+                  setAuthGateOpen(false);
+                  if (typeof window !== 'undefined') {
+                    window.sessionStorage.setItem('teklozy_post_auth_return', 'hackathon');
+                  }
+                  if (onOpenLogin) {
+                    onOpenLogin('login');
+                  } else if (typeof window !== 'undefined') {
+                    window.location.hash = '#login';
+                  }
+                }}
+              >
+                <LogIn size={16} /> Already have an account? Log In
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TERMS & REFUND POLICY MODAL */}
+      {termsModalOpen && (
+        <div className="dialog-backdrop" onClick={() => setTermsModalOpen(false)}>
+          <div
+            className="dialog"
+            style={{ maxWidth: '640px', maxHeight: '82vh', overflowY: 'auto', textAlign: 'left', padding: '28px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button className="dialog-close" onClick={() => setTermsModalOpen(false)} aria-label="Close">
+              <X />
+            </button>
+            <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '1px', textTransform: 'uppercase', color: '#0088E0' }}>
+              Teklozy Hackathon 2026 · {HACKATHON_TERMS_VERSION}
+            </span>
+            <h3 style={{ margin: '4px 0 14px', fontSize: '22px', fontWeight: 800, color: '#071A30' }}>
+              Terms, Payment &amp; Non-Refundable Fee Policy
+            </h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {HACKATHON_TERMS.map((section) => (
+                <div key={section.id} style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '12px 14px' }}>
+                  <h4 style={{ margin: '0 0 6px', fontSize: '13.5px', fontWeight: 800, color: '#071A30' }}>
+                    {section.heading}
+                  </h4>
+                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', color: '#475569', lineHeight: 1.5, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    {section.points.map((pt, idx) => (
+                      <li key={idx}>{pt}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                className="pill-button dark"
+                onClick={() => {
+                  setTermsAccepted(true);
+                  setTermsModalOpen(false);
+                }}
+              >
+                Accept &amp; Continue
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1600,7 +1932,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
       {/* MOBILE STICKY BOTTOM REGISTRATION BAR */}
       <div className={`tk-mobile-sticky-bar ${showMobileStickyBar ? 'visible' : ''}`} role="region" aria-label="Quick registration">
         <div className="tk-mobile-sticky-info">
-          <b><span className="tk-price"><span className="rupee">₹</span>1 Lakh</span> in prizes</b>
+          <b><span className="tk-price"><span className="rupee">₹</span>50,000</span> in prizes</b>
           <span>
             {Math.max(0, Math.floor((new Date('2026-12-19T09:00:00+05:30').getTime() - Date.now()) / 86400000))} days left to register
           </span>

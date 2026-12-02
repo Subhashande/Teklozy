@@ -181,7 +181,7 @@ export const Footer: React.FC<FooterProps> = ({
                 </li>
                 <li>
                   <a
-                    href="https://linkedin.com/company/teklozy"
+                    href="https://www.linkedin.com/company/teklozyofficial/home/"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-sky-300 transition-all duration-200 inline-flex items-center gap-1.5 group"

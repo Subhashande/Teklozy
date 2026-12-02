@@ -49,7 +49,7 @@ const DOMAIN_OPTIONS = [
     name: 'Medical',
     problems: [
       { id: 'claimcare-ai', title: 'ClaimCare AI', owner: 'Pranay' },
-      { id: 'otsync', title: 'OTSync', owner: 'Pranay' },
+      { id: 'blood-transfusion-safety', title: 'Blood Transfusion Safety and Traceability', owner: 'Pranay' },
     ],
   },
   {

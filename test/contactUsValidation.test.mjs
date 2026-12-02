@@ -71,18 +71,27 @@ describe('Teklozy Contact Us Form & Modal Verification Tests', () => {
   });
 
   it('should verify official contact email and social channels (LinkedIn, Instagram)', () => {
-    const officialEmail = 'contact@teklozy.com';
+    const officialEmail = 'teklozy@gmail.com';
     const socials = {
-      linkedin: 'https://linkedin.com/company/teklozy',
+      linkedin: 'https://www.linkedin.com/company/teklozyofficial/home/',
       instagram: 'https://instagram.com/teklozy',
     };
-    assert.equal(officialEmail, 'contact@teklozy.com');
-    assert.equal(socials.linkedin, 'https://linkedin.com/company/teklozy');
+    assert.equal(officialEmail, 'teklozy@gmail.com');
+    assert.equal(socials.linkedin, 'https://www.linkedin.com/company/teklozyofficial/home/');
     assert.equal(socials.instagram, 'https://instagram.com/teklozy');
   });
 
-  it('should expose only College Partnership as a contact topic', () => {
-    const topics = ['College Partnership'];
-    assert.deepEqual(topics, ['College Partnership']);
+  it('should expose contact topics including College Partnership and Hackathon & Events Inquiry', () => {
+    const topics = [
+      'College Partnership',
+      'Hackathon & Events Inquiry',
+      'Student Clubs & Chapters',
+      'Internship & Hiring Opportunities',
+      'Sponsorship & Collaboration',
+      'General Support',
+    ];
+    assert.ok(topics.includes('College Partnership'));
+    assert.ok(topics.includes('Hackathon & Events Inquiry'));
+    assert.ok(topics.length >= 6);
   });
 });

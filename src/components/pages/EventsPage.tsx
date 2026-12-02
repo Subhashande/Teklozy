@@ -16,7 +16,7 @@ interface EventsPageProps {
   onOpenClubs?: () => void;
   onOpenOpportunities: () => void;
   onOpenTeam: () => void;
-  onOpenLogin: () => void;
+  onOpenLogin: (mode?: 'login' | 'signup') => void;
   onOpenContact: () => void;
   initialSubView?: 'discover' | 'detail' | 'my-registrations';
 }
@@ -139,6 +139,10 @@ export const EventsPage: React.FC<EventsPageProps> = ({
             registeredEventIds={registeredEventIds}
             onOpenMyRegistrations={() => setSubView('my-registrations')}
             onRegisteredSuccess={handleRegistrationSuccess}
+            onOpenLogin={onOpenLogin}
+            onOpenProfile={() => {
+              if (typeof window !== 'undefined') window.location.hash = '#profile';
+            }}
           />
         )}
       </main>

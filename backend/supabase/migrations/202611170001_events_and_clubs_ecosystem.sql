@@ -397,6 +397,16 @@ create policy "Students can read own club applications"
     or email = (auth.jwt() ->> 'email')
   );
 
+-- Ensure profiles table exists if initial migration was not run yet
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null default '',
+  institution_name text not null default '',
+  role text not null default 'student' check (role in ('student', 'teacher', 'management')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- Management role check helper function
 create or replace function public.is_management()
 returns boolean

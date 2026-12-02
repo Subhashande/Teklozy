@@ -6,6 +6,7 @@ import { Achivements } from './components/sections/achivements';
 import { Footer } from './components/layout/Footer';
 import { ContactUsModal } from './components/ui/ContactUsModal';
 import { LoginPage } from './components/pages/LoginPage';
+import { ProfilePage } from './components/pages/ProfilePage';
 import { TeamPage } from './components/pages/TeamPage';
 import { EventsPage } from './components/pages/EventsPage';
 import { ClubsPage } from './components/pages/ClubsPage';
@@ -23,11 +24,24 @@ export default function App() {
     }
     return 'discover';
   });
-  const [currentView, setCurrentView] = useState<'home' | 'login' | 'team' | 'events' | 'clubs' | 'opportunities'>(() => {
+  const [loginInitialMode, setLoginInitialMode] = useState<'login' | 'signup'>(() => {
+    if (typeof window !== 'undefined' && window.location.hash.includes('mode=signup')) {
+      return 'signup';
+    }
+    return 'login';
+  });
+  const [profileSection, setProfileSection] = useState<'profile' | 'passes'>(() => {
+    if (typeof window !== 'undefined' && (window.location.pathname === '/passes' || window.location.hash.startsWith('#passes'))) {
+      return 'passes';
+    }
+    return 'profile';
+  });
+  const [currentView, setCurrentView] = useState<'home' | 'login' | 'profile' | 'team' | 'events' | 'clubs' | 'opportunities'>(() => {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname;
       const hash = window.location.hash;
-      if (path === '/login' || hash === '#login') return 'login';
+      if (path === '/login' || hash.startsWith('#login')) return 'login';
+      if (path === '/profile' || path === '/passes' || hash.startsWith('#profile') || hash.startsWith('#passes')) return 'profile';
       if (path === '/team' || hash === '#team') return 'team';
       if (path === '/events' || hash.startsWith('#events')) return 'events';
       if (path === '/clubs' || hash === '#clubs') return 'clubs';
@@ -52,8 +66,12 @@ export default function App() {
     const handleUrlChange = () => {
       const hash = window.location.hash;
       const path = window.location.pathname;
-      if (path === '/login' || hash === '#login') {
+      if (path === '/login' || hash.startsWith('#login')) {
+        setLoginInitialMode(hash.includes('mode=signup') ? 'signup' : 'login');
         setCurrentView('login');
+      } else if (path === '/profile' || path === '/passes' || hash.startsWith('#profile') || hash.startsWith('#passes')) {
+        setProfileSection(path === '/passes' || hash.startsWith('#passes') ? 'passes' : 'profile');
+        setCurrentView('profile');
       } else if (path === '/team' || hash === '#team') {
         setCurrentView('team');
       } else if (path === '/events' || hash.startsWith('#events')) {
@@ -80,9 +98,17 @@ export default function App() {
     };
   }, []);
 
-  const navigateToLogin = () => {
+  const navigateToLogin = (mode: 'login' | 'signup' = 'login') => {
+    setLoginInitialMode(mode);
     setCurrentView('login');
-    window.location.hash = '#login';
+    window.location.hash = mode === 'signup' ? '#login?mode=signup' : '#login';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToProfile = (section: 'profile' | 'passes' = 'profile') => {
+    setProfileSection(section);
+    setCurrentView('profile');
+    window.location.hash = section === 'passes' ? '#passes' : '#profile';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -150,11 +176,54 @@ export default function App() {
 
   // If viewing the dedicated Login Page
   if (currentView === 'login') {
+    const handleAuthSuccess = () => {
+      const returnTarget = typeof window !== 'undefined'
+        ? window.sessionStorage.getItem('teklozy_post_auth_return')
+        : null;
+      if (returnTarget === 'hackathon') {
+        window.sessionStorage.removeItem('teklozy_post_auth_return');
+        navigateToEvents('detail');
+        return;
+      }
+      navigateToProfile();
+    };
+
     return (
       <>
         {isLoading && <TeklozyPreloader onComplete={() => setIsLoading(false)} />}
         <LoginPage
+          initialMode={loginInitialMode}
           onNavigateHome={navigateToHome}
+          onAuthSuccess={handleAuthSuccess}
+          onOpenContact={() => setShowContactModal(true)}
+        />
+        <ContactUsModal
+          isOpen={showContactModal}
+          onClose={() => setShowContactModal(false)}
+        />
+      </>
+    );
+  }
+
+  // If viewing the Student Profile & Hackathon Passes Page
+  if (currentView === 'profile') {
+    return (
+      <>
+        {isLoading && <TeklozyPreloader onComplete={() => setIsLoading(false)} />}
+        <ProfilePage
+          section={profileSection}
+          onChangeSection={navigateToProfile}
+          onNavigateHome={navigateToHome}
+          onScrollToLevel={(levelId) => {
+            navigateToHome();
+            window.setTimeout(() => scrollToLevel(levelId), 240);
+          }}
+          onScrollToAchievements={navigateToAchievements}
+          onOpenEvents={(subView = 'detail') => navigateToEvents(subView)}
+          onOpenClubs={navigateToClubs}
+          onOpenOpportunities={navigateToOpportunities}
+          onOpenTeam={navigateToTeam}
+          onOpenLogin={(mode = 'login') => navigateToLogin(mode)}
           onOpenContact={() => setShowContactModal(true)}
         />
         <ContactUsModal
@@ -268,7 +337,8 @@ export default function App() {
           onScrollToLevel={scrollToLevel}
           onScrollToAchievements={navigateToAchievements}
           onOpenContact={() => setShowContactModal(true)}
-          onOpenLogin={navigateToLogin}
+          onOpenLogin={() => navigateToLogin('login')}
+          onOpenProfile={(sec) => navigateToProfile(sec)}
           onOpenTeam={navigateToTeam}
           onOpenEvents={navigateToEvents}
           onOpenClubs={navigateToClubs}

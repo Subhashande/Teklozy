@@ -39,7 +39,7 @@ describe('Teklozy Hackathon 2026 Unified Tabs & Updates Quality Gate', () => {
     assert.match(redesignCode, /AquaShare/);
     assert.match(redesignCode, /ExportSure/);
     assert.match(redesignCode, /ClaimCare AI/);
-    assert.match(redesignCode, /OTSync/);
+    assert.match(redesignCode, /Blood Transfusion Safety and Traceability/);
     assert.match(redesignCode, /NetPay/);
     assert.match(redesignCode, /PayShield/);
 
@@ -85,10 +85,11 @@ describe('Teklozy Hackathon 2026 Unified Tabs & Updates Quality Gate', () => {
     assert.match(redesignCode, /tk-hero-prize-pill/);
     assert.match(redesignCode, /Intermediate evaluation after 12 hours/i);
     assert.match(redesignCode, /Final submission and evaluation after 24 hours/i);
+    assert.match(redesignCode, /25,000/);
+    assert.match(redesignCode, /15,000/);
+    assert.match(redesignCode, /10,000/);
     assert.match(redesignCode, /50,000/);
-    assert.match(redesignCode, /30,000/);
-    assert.match(redesignCode, /20,000/);
-    assert.match(redesignCode, /1,00,000/);
+    assert.match(redesignCode, /Internship Opportunities/i);
     assert.match(redesignCode, /Participation Certificate/);
     assert.match(redesignCode, /Hackathon Merchandise/);
     assert.match(redesignCode, /Chalapathi Institute of Engineering and Technology/);
