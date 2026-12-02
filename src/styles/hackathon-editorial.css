@@ -1091,7 +1091,8 @@ button:hover,.pill-button:hover{transform:translateY(-2px)}
   .dialog { padding: 24px 18px; }
 }
 
-.registration-success.compact-success{padding:4px 0 0;text-align:left;display:flex;flex-direction:column;gap:12px;max-height:none!important}
+.registration-modal:has(.compact-success){overflow-y:visible;padding:18px 24px}
+.registration-success.compact-success{padding:0;text-align:left;display:flex;flex-direction:column;gap:8px;max-height:none!important}
 .compact-success .success-head{display:flex;align-items:center;gap:12px;padding-right:44px}
 .compact-success .success-badge{width:40px;height:40px;border-radius:50%;background:#e4f3ea;color:#2f7d52;display:grid;place-items:center;flex:none}
 .compact-success .success-badge svg{width:22px;height:22px}

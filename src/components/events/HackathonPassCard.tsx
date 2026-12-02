@@ -373,7 +373,7 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
   );
 
   return (
-    <div className="tk-cred-wrapper space-y-3">
+    <div className={`tk-cred-wrapper space-y-2.5 ${compact ? 'tk-cred-compact' : ''}`}>
       {actionsOnTop && actionBar}
       <div className="tk-cred-stage">
         <div className="tk-cred-statue-bg" aria-hidden="true">
