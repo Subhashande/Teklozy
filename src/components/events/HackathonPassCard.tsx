@@ -714,13 +714,10 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
 
             <div className="tk-cred-header">
               <div className="tk-cred-brand-row">
-                <img src="/pass-teklozy-logo.png" alt="Teklozy" className="tk-cred-brand-img" />
-                <div className="tk-cred-brand-mobile">
-                  <img src={logoPng} alt="Teklozy" className="w-6 h-6 object-contain" />
-                  <span className="tk-cred-brand">
-                    Tek<span className="tk-cred-brand-accent">lozy</span>
-                  </span>
-                </div>
+                <img src={logoPng} alt="Teklozy" className="w-6 h-6 object-contain" />
+                <span className="tk-cred-brand">
+                  Tek<span className="tk-cred-brand-accent">lozy</span>
+                </span>
               </div>
               <div className="tk-cred-title-cluster">
                 <img
