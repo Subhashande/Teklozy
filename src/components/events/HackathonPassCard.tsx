@@ -699,16 +699,15 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
     <div className={`tk-cred-wrapper space-y-2.5 ${compact ? 'tk-cred-compact' : ''}`}>
       {actionsOnTop && actionBar}
       <div className="tk-cred-stage">
-        <img className="tk-cred-frame-overlay" src="/teklozy-pass-assets/assets/svg/ticket-frame.svg" alt="" aria-hidden="true" />
+        <TicketSilhouetteSvg />
         <div className="tk-cred-ticket">
           <div className="tk-cred-main">
-            <div className="tk-cred-arch-bg" aria-hidden="true" />
-            <img
-              className="tk-cred-statue-cutout"
-              src="/teklozy-pass-assets/assets/images/statue-laurel-toga-cutout.png"
-              alt=""
-              aria-hidden="true"
-            />
+            <CornerFlourish pos="tl" />
+            <CornerFlourish pos="bl" />
+            <div className="tk-cred-marble-veins" aria-hidden="true" />
+            <div className="tk-cred-statue-bg" aria-hidden="true">
+              <img src="/pass-statue.jpg" alt="" />
+            </div>
 
             <div className="tk-cred-header">
               <div className="tk-cred-brand-row">
@@ -718,18 +717,18 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
                 </span>
               </div>
               <div className="tk-cred-title-cluster">
-                <img className="tk-cred-laurel" src="/teklozy-pass-assets/assets/svg/laurel-left.svg" alt="" aria-hidden="true" />
+                <LaurelSprig className="tk-cred-laurel" />
                 <div className="tk-cred-titlebox">
                   <h3 className="tk-cred-title">
                     HACKATHON <em>2026</em>
                   </h3>
-                  <img
-                    className="tk-cred-official-svg"
-                    src="/teklozy-pass-assets/assets/svg/official-pass-badge.svg"
-                    alt="Official Participant Pass"
-                  />
+                  <div className="tk-cred-subpill">
+                    <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
+                    Official Participant Pass
+                    <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
+                  </div>
                 </div>
-                <img className="tk-cred-laurel" src="/teklozy-pass-assets/assets/svg/laurel-right.svg" alt="" aria-hidden="true" />
+                <LaurelSprig flip className="tk-cred-laurel" />
               </div>
             </div>
 
@@ -813,34 +812,37 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
           </div>
 
           <div className="tk-cred-stub">
+              <div className="tk-cred-stub-inner-frame" aria-hidden="true">
+                <CornerFlourish pos="tr" />
+                <CornerFlourish pos="br" />
+              </div>
               <div className="tk-cred-notch left" aria-hidden="true" />
               <div className="tk-cred-notch right" aria-hidden="true" />
               <div className="tk-cred-crest-row">
-                <img
-                  className="tk-cred-medallion"
-                  src="/teklozy-pass-assets/assets/svg/t-medallion.svg"
-                  alt=""
-                  aria-hidden="true"
-                />
+                <span className="tk-cred-crest-line" aria-hidden="true" />
+                <div className="tk-cred-crest" aria-hidden="true">
+                  <CrestWreath />
+                  <span className="tk-cred-crest-circle">T</span>
+                </div>
+                <span className="tk-cred-crest-line" aria-hidden="true" />
               </div>
               <div className="tk-cred-qr-wrap">
+                <i className="c tl" /><i className="c tr" /><i className="c bl" /><i className="c br" />
                 <div ref={qrContainerRef} className="tk-cred-qr-frame">
                   <QRCodeSVG value={qrPayload} size={160} level="L" includeMargin={false} bgColor="#FFFFFF" fgColor="#071A30" />
                 </div>
-                <img
-                  className="tk-cred-qr-corners-svg"
-                  src="/teklozy-pass-assets/assets/svg/qr-corners.svg"
-                  alt=""
-                  aria-hidden="true"
-                />
               </div>
               <div className="tk-cred-stub-info">
                 <div className="tk-cred-scan">Scan for entry</div>
-                <img
-                  className="tk-cred-verified-svg"
-                  src="/teklozy-pass-assets/assets/svg/verified-entry-badge.svg"
-                  alt="Verified Entry"
-                />
+                <div className="tk-cred-star-line" aria-hidden="true">
+                  <span className="tk-cred-star-diamond">✦</span>
+                </div>
+                <div className="tk-cred-verified">
+                  <span className="tk-cred-verified-seal" aria-hidden="true">
+                    <ShieldCheck size={14} />
+                  </span>
+                  Verified Entry
+                </div>
               </div>
             </div>
         </div>
