@@ -112,15 +112,15 @@ const LaurelSprig: React.FC<{ flip?: boolean; className?: string }> = ({
         strokeWidth="2.5"
         strokeLinecap="round"
       />
-      <path d="M19 6C14 13 14 20 19 24C24 20 24 13 19 6Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
-      <path d="M9 17C9 24 13 29 20 30C21 24 16 19 9 17Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
-      <path d="M28 16C22 19 21 26 25 30C30 27 31 20 28 16Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
-      <path d="M10 29C11 36 17 41 24 41C23 35 17 30 10 29Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
-      <path d="M31 27C25 30 25 37 30 41C36 37 36 30 31 27Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
-      <path d="M15 42C17 48 24 51 31 50C29 44 22 41 15 42Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
-      <path d="M38 39C33 42 33 49 39 51C44 48 44 41 38 39Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
-      <path d="M24 51C28 57 36 59 43 57C39 51 31 49 24 51Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
-      <path d="M46 49C42 53 43 59 49 60C53 56 52 50 46 49Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
+      <path d="M19 6C14 13 14 20 19 24C24 20 24 13 19 6Z" fill={`url(#${gradId})`} stroke="#8A5D16" strokeWidth="0.35" />
+      <path d="M9 17C9 24 13 29 20 30C21 24 16 19 9 17Z" fill={`url(#${gradId})`} stroke="#8A5D16" strokeWidth="0.35" />
+      <path d="M28 16C22 19 21 26 25 30C30 27 31 20 28 16Z" fill={`url(#${gradId})`} stroke="#8A5D16" strokeWidth="0.35" />
+      <path d="M10 29C11 36 17 41 24 41C23 35 17 30 10 29Z" fill={`url(#${gradId})`} stroke="#8A5D16" strokeWidth="0.35" />
+      <path d="M31 27C25 30 25 37 30 41C36 37 36 30 31 27Z" fill={`url(#${gradId})`} stroke="#8A5D16" strokeWidth="0.35" />
+      <path d="M15 42C17 48 24 51 31 50C29 44 22 41 15 42Z" fill={`url(#${gradId})`} stroke="#8A5D16" strokeWidth="0.35" />
+      <path d="M38 39C33 42 33 49 39 51C44 48 44 41 38 39Z" fill={`url(#${gradId})`} stroke="#8A5D16" strokeWidth="0.35" />
+      <path d="M24 51C28 57 36 59 43 57C39 51 31 49 24 51Z" fill={`url(#${gradId})`} stroke="#8A5D16" strokeWidth="0.35" />
+      <path d="M46 49C42 53 43 59 49 60C53 56 52 50 46 49Z" fill={`url(#${gradId})`} stroke="#8A5D16" strokeWidth="0.35" />
     </svg>
   );
 };
@@ -165,7 +165,7 @@ const TicketSilhouetteSvg: React.FC = () => {
   const uid = useId().replace(/:/g, '');
   const borderGradId = `tkBorder-${uid}`;
   const pathD =
-    'M 22,2.5 L 732,2.5 C 737,2.5 739,14 749,14 C 759,14 761,2.5 766,2.5 L 978,2.5 A 19.5,19.5 0 0 1 997.5,22 L 997.5,398 A 19.5,19.5 0 0 1 978,417.5 L 766,417.5 C 761,417.5 759,406 749,406 C 739,406 737,417.5 732,417.5 L 22,417.5 A 19.5,19.5 0 0 1 2.5,398 L 2.5,22 A 19.5,19.5 0 0 1 22,2.5 Z';
+    'M 22,2 L 734,2 C 739,2 741,14 750,14 C 759,14 761,2 766,2 L 978,2 A 20,20 0 0 1 998,22 L 998,398 A 20,20 0 0 1 978,418 L 766,418 C 761,418 759,406 750,406 C 741,406 739,418 734,418 L 22,418 A 20,20 0 0 1 2,398 L 2,22 A 20,20 0 0 1 22,2 Z';
   return (
     <svg
       className="tk-cred-silhouette-svg"
@@ -174,6 +174,9 @@ const TicketSilhouetteSvg: React.FC = () => {
       aria-hidden="true"
     >
       <defs>
+        <clipPath id="tk-pass-ticket-clip" clipPathUnits="objectBoundingBox">
+          <path d={pathD} transform="scale(0.001, 0.00238095238)" />
+        </clipPath>
         <linearGradient id={borderGradId} x1="0" y1="0" x2="1000" y2="420" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#C9943D" />
           <stop offset="22%" stopColor="#FFEFA8" />
