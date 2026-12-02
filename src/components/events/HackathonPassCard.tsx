@@ -91,26 +91,66 @@ const LaurelSprig: React.FC<{ flip?: boolean; className?: string }> = ({
 }) => (
   <svg
     className={className}
-    viewBox="0 0 48 48"
+    viewBox="0 0 64 64"
     fill="none"
     style={flip ? { transform: 'scaleX(-1)' } : undefined}
     aria-hidden="true"
   >
+    <defs>
+      <linearGradient id="tkGoldLeaf" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FFF0B8" />
+        <stop offset="45%" stopColor="#E6B456" />
+        <stop offset="100%" stopColor="#9E6D1E" />
+      </linearGradient>
+    </defs>
     <path
-      d="M36 40C24 35 16 25 14 10"
-      stroke="#E6B866"
-      strokeWidth="2"
+      d="M48 54C30 46 20 32 18 11"
+      stroke="url(#tkGoldLeaf)"
+      strokeWidth="2.4"
       strokeLinecap="round"
     />
-    <ellipse cx="14" cy="11" rx="3.5" ry="6" transform="rotate(-20 14 11)" fill="#F3C978" />
-    <ellipse cx="11" cy="19" rx="3.2" ry="5.5" transform="rotate(-45 11 19)" fill="#E6B866" />
-    <ellipse cx="19" cy="18" rx="3.2" ry="5.5" transform="rotate(15 19 18)" fill="#F3C978" />
-    <ellipse cx="14" cy="27" rx="3.2" ry="5.5" transform="rotate(-55 14 27)" fill="#E6B866" />
-    <ellipse cx="22" cy="26" rx="3.2" ry="5.5" transform="rotate(10 22 26)" fill="#F3C978" />
-    <ellipse cx="20" cy="34" rx="3.2" ry="5.5" transform="rotate(-65 20 34)" fill="#E6B866" />
-    <ellipse cx="28" cy="33" rx="3.2" ry="5.5" transform="rotate(5 28 33)" fill="#F3C978" />
+    <path d="M18 8C14 14 14 20 18 23C22 20 22 14 18 8Z" fill="url(#tkGoldLeaf)" />
+    <path d="M10 17C10 23 13 28 19 29C20 24 16 19 10 17Z" fill="url(#tkGoldLeaf)" />
+    <path d="M26 16C21 19 20 25 23 29C28 26 29 20 26 16Z" fill="url(#tkGoldLeaf)" />
+    <path d="M11 28C12 34 17 38 23 38C22 33 17 29 11 28Z" fill="url(#tkGoldLeaf)" />
+    <path d="M29 26C24 29 24 35 28 38C33 35 33 29 29 26Z" fill="url(#tkGoldLeaf)" />
+    <path d="M16 39C18 44 24 47 30 46C28 41 22 38 16 39Z" fill="url(#tkGoldLeaf)" />
+    <path d="M35 36C31 39 31 45 36 47C40 44 40 38 35 36Z" fill="url(#tkGoldLeaf)" />
+    <path d="M24 47C27 52 34 54 40 52C37 47 30 45 24 47Z" fill="url(#tkGoldLeaf)" />
   </svg>
 );
+
+const CornerFlourish: React.FC<{ pos: 'tl' | 'tr' | 'bl' | 'br' }> = ({ pos }) => {
+  const transforms: Record<'tl' | 'tr' | 'bl' | 'br', string> = {
+    tl: '',
+    tr: 'scaleX(-1)',
+    bl: 'scaleY(-1)',
+    br: 'scale(-1, -1)',
+  };
+  return (
+    <svg
+      className={`tk-cred-flourish ${pos}`}
+      viewBox="0 0 40 40"
+      fill="none"
+      style={transforms[pos] ? { transform: transforms[pos] } : undefined}
+      aria-hidden="true"
+    >
+      <path
+        d="M3 32V12C3 7 7 3 12 3H32"
+        stroke="#C9943D"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M8 22C8 13 13 8 22 8"
+        stroke="#E6B866"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <circle cx="9" cy="9" r="2.2" fill="#F5C66B" />
+    </svg>
+  );
+};
 
 const LAUREL_LEAVES = (() => {
   const P = [[46, 126], [14, 100], [8, 50], [34, 4]];
@@ -588,6 +628,9 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
       <div className="tk-cred-stage">
         <div className="tk-cred-ticket">
           <div className="tk-cred-main">
+            <CornerFlourish pos="tl" />
+            <CornerFlourish pos="bl" />
+            <div className="tk-cred-marble-veins" aria-hidden="true" />
             <div className="tk-cred-statue-bg" aria-hidden="true">
               <img src="/pass-statue.jpg" alt="" />
             </div>
@@ -695,6 +738,10 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
           </div>
 
           <div className="tk-cred-stub">
+              <div className="tk-cred-stub-inner-frame" aria-hidden="true">
+                <CornerFlourish pos="tr" />
+                <CornerFlourish pos="br" />
+              </div>
               <div className="tk-cred-notch left" aria-hidden="true" />
               <div className="tk-cred-notch right" aria-hidden="true" />
               <div className="tk-cred-crest-row">
@@ -718,7 +765,9 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
                   <span className="tk-cred-star-diamond">✦</span>
                 </div>
                 <div className="tk-cred-verified">
-                  <ShieldCheck size={15} />
+                  <span className="tk-cred-verified-seal" aria-hidden="true">
+                    <ShieldCheck size={14} />
+                  </span>
                   Verified Entry
                 </div>
               </div>
