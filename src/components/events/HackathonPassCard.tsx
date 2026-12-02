@@ -599,19 +599,19 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
                   Tek<span className="tk-cred-brand-accent">lozy</span>
                 </span>
               </div>
-              <div className="tk-cred-titlebox">
-                <div className="tk-cred-title-row">
-                  <LaurelSprig className="tk-cred-laurel" />
+              <div className="tk-cred-title-cluster">
+                <LaurelSprig className="tk-cred-laurel" />
+                <div className="tk-cred-titlebox">
                   <h3 className="tk-cred-title">
                     HACKATHON <em>2026</em>
                   </h3>
-                  <LaurelSprig flip className="tk-cred-laurel" />
+                  <div className="tk-cred-subpill">
+                    <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
+                    Official Participant Pass
+                    <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
+                  </div>
                 </div>
-                <div className="tk-cred-subpill">
-                  <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
-                  Official Participant Pass
-                  <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
-                </div>
+                <LaurelSprig flip className="tk-cred-laurel" />
               </div>
             </div>
 
