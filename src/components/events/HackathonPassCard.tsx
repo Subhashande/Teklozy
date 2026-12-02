@@ -107,9 +107,9 @@ const LaurelSprig: React.FC<{ flip?: boolean; className?: string }> = ({
         </linearGradient>
       </defs>
       <path
-        d="M54 62C33 52 21 35 19 10"
+        d="M60 62C28 56 13 36 22 8"
         stroke={`url(#${gradId})`}
-        strokeWidth="2.4"
+        strokeWidth="2.5"
         strokeLinecap="round"
       />
       <path d="M19 6C14 13 14 20 19 24C24 20 24 13 19 6Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
@@ -121,6 +121,42 @@ const LaurelSprig: React.FC<{ flip?: boolean; className?: string }> = ({
       <path d="M38 39C33 42 33 49 39 51C44 48 44 41 38 39Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
       <path d="M24 51C28 57 36 59 43 57C39 51 31 49 24 51Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
       <path d="M46 49C42 53 43 59 49 60C53 56 52 50 46 49Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
+    </svg>
+  );
+};
+
+const CrestWreath: React.FC = () => {
+  const uid = useId().replace(/:/g, '');
+  const gId = `tkCrestGold-${uid}`;
+  return (
+    <svg className="tk-cred-crest-wreath" viewBox="0 0 110 68" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={gId} x1="10" y1="8" x2="100" y2="62" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFF2BF" />
+          <stop offset="50%" stopColor="#E5B24C" />
+          <stop offset="100%" stopColor="#9A6818" />
+        </linearGradient>
+      </defs>
+      {/* Left curved branch */}
+      <path d="M52 58C32 54 18 40 22 14" stroke={`url(#${gId})`} strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M22 10C17 16 17 22 22 25C26 21 26 15 22 10Z" fill={`url(#${gId})`} />
+      <path d="M14 21C14 27 18 32 24 32C24 26 20 22 14 21Z" fill={`url(#${gId})`} />
+      <path d="M29 20C24 23 24 29 28 32C32 29 33 23 29 20Z" fill={`url(#${gId})`} />
+      <path d="M16 34C18 40 23 43 29 42C28 37 22 33 16 34Z" fill={`url(#${gId})`} />
+      <path d="M33 32C28 35 28 41 33 43C38 40 37 34 33 32Z" fill={`url(#${gId})`} />
+      <path d="M24 46C28 51 35 53 41 50C38 45 31 44 24 46Z" fill={`url(#${gId})`} />
+      <path d="M40 44C36 48 37 54 43 55C47 51 46 45 40 44Z" fill={`url(#${gId})`} />
+      {/* Right mirrored branch */}
+      <g transform="translate(110, 0) scale(-1, 1)">
+        <path d="M52 58C32 54 18 40 22 14" stroke={`url(#${gId})`} strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M22 10C17 16 17 22 22 25C26 21 26 15 22 10Z" fill={`url(#${gId})`} />
+        <path d="M14 21C14 27 18 32 24 32C24 26 20 22 14 21Z" fill={`url(#${gId})`} />
+        <path d="M29 20C24 23 24 29 28 32C32 29 33 23 29 20Z" fill={`url(#${gId})`} />
+        <path d="M16 34C18 40 23 43 29 42C28 37 22 33 16 34Z" fill={`url(#${gId})`} />
+        <path d="M33 32C28 35 28 41 33 43C38 40 37 34 33 32Z" fill={`url(#${gId})`} />
+        <path d="M24 46C28 51 35 53 41 50C38 45 31 44 24 46Z" fill={`url(#${gId})`} />
+        <path d="M40 44C36 48 37 54 43 55C47 51 46 45 40 44Z" fill={`url(#${gId})`} />
+      </g>
     </svg>
   );
 };
@@ -785,9 +821,8 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
               <div className="tk-cred-crest-row">
                 <span className="tk-cred-crest-line" aria-hidden="true" />
                 <div className="tk-cred-crest" aria-hidden="true">
-                  <LaurelSprig className="tk-cred-crest-laurel" />
+                  <CrestWreath />
                   <span className="tk-cred-crest-circle">T</span>
-                  <LaurelSprig flip className="tk-cred-crest-laurel" />
                 </div>
                 <span className="tk-cred-crest-line" aria-hidden="true" />
               </div>
