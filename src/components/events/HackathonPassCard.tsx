@@ -4,6 +4,8 @@ import {
   Printer,
   Copy,
   Check,
+  Download,
+  Info,
   Calendar,
   MapPin,
   Users,
@@ -190,7 +192,7 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
       return;
     }
 
-    const heroArtUrl = `${window.location.origin}/hackathon-hero.png`;
+    const heroArtUrl = `${window.location.origin}/pass-statue.jpg`;
     const participantRows = participants
       .map(
         (p, idx) => `
@@ -248,7 +250,6 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
       height: 100%;
       object-fit: cover;
       object-position: 35% 15%;
-      transform: scaleX(-1);
     }
     .statue-bg::after {
       content: '';
@@ -342,32 +343,241 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
     printWin.document.close();
   };
 
-  const actionBar = (
-    <div className="tk-cred-actions-bar flex flex-wrap items-center justify-between gap-2 px-1">
-      {!actionsOnTop && (
-        <span className="text-xs text-slate-500">
-          Present this credential QR at check-in on <strong>19 Dec 2026</strong>.
-        </span>
-      )}
+  const handleDownloadPass = async () => {
+    try {
+      const svgEl = qrContainerRef.current?.querySelector('svg');
+      if (!svgEl) {
+        handlePrintPass();
+        return;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1500;
+      canvas.height = 760;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        handlePrintPass();
+        return;
+      }
+
+      const loadImage = (src: string) =>
+        new Promise<HTMLImageElement>((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = src;
+        });
+
+      // Base warm ivory card
+      const grad = ctx.createLinearGradient(0, 0, 1120, 760);
+      grad.addColorStop(0, '#FDF9EF');
+      grad.addColorStop(1, '#F2E5CB');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1130, 760);
+
+      // Left statue art
+      try {
+        const statueImg = await loadImage('/pass-statue.jpg');
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, 320, 760);
+        ctx.clip();
+        const scale = Math.max(320 / statueImg.width, 760 / statueImg.height);
+        const w = statueImg.width * scale;
+        const h = statueImg.height * scale;
+        ctx.drawImage(statueImg, (320 - w) / 2, 0, w, h);
+        const fade = ctx.createLinearGradient(210, 0, 320, 0);
+        fade.addColorStop(0, 'rgba(251, 245, 232, 0)');
+        fade.addColorStop(1, 'rgba(251, 245, 232, 1)');
+        ctx.fillStyle = fade;
+        ctx.fillRect(210, 0, 110, 760);
+        ctx.restore();
+      } catch {
+        // Proceed without statue image if blocked
+      }
+
+      // Right dark-navy QR stub
+      const stubGrad = ctx.createLinearGradient(1130, 0, 1130, 760);
+      stubGrad.addColorStop(0, '#0B284D');
+      stubGrad.addColorStop(1, '#041224');
+      ctx.fillStyle = stubGrad;
+      ctx.fillRect(1130, 0, 370, 760);
+
+      // Gold outer border + dashed tear line
+      ctx.strokeStyle = '#D4A95B';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 1494, 754);
+
+      ctx.save();
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = '#D4A95B';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(1130, 12);
+      ctx.lineTo(1130, 748);
+      ctx.stroke();
+      ctx.restore();
+
+      // Header
+      ctx.fillStyle = '#0A1E38';
+      ctx.font = 'bold 26px Georgia, serif';
+      ctx.fillText('Teklozy  |  HACKATHON 2026', 360, 78);
+
+      ctx.fillStyle = '#E6B866';
+      ctx.fillRect(360, 96, 330, 34);
+      ctx.fillStyle = '#2B1B04';
+      ctx.font = 'bold 14px Segoe UI, sans-serif';
+      ctx.fillText('OFFICIAL PARTICIPANT PASS', 392, 118);
+
+      // Pass ID
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(360, 155, 730, 98);
+      ctx.strokeStyle = '#D4A95B';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(360, 155, 730, 98);
+      ctx.fillStyle = '#856022';
+      ctx.font = 'bold 13px Segoe UI, sans-serif';
+      ctx.fillText('PASS ID', 385, 184);
+      ctx.fillStyle = '#091B32';
+      ctx.font = 'bold 36px Georgia, serif';
+      ctx.fillText(registration.id, 385, 228);
+
+      // Team & Track
+      ctx.fillStyle = '#785B2A';
+      ctx.font = 'bold 13px Segoe UI, sans-serif';
+      ctx.fillText('TEAM', 360, 294);
+      ctx.fillText('TRACK', 730, 294);
+      ctx.fillStyle = '#0B1B30';
+      ctx.font = 'bold 24px Georgia, serif';
+      ctx.fillText(registration.teamName || registration.fullName, 360, 326);
+      ctx.fillText(registration.preferredDomain || 'Open Innovation', 730, 326);
+
+      // Participants
+      ctx.fillStyle = '#785B2A';
+      ctx.font = 'bold 14px Segoe UI, sans-serif';
+      ctx.fillText(`TEAM MEMBERS (${participants.length})`, 360, 384);
+      participants.slice(0, 4).forEach((p, idx) => {
+        const y = 404 + idx * 66;
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fillRect(360, y, 730, 56);
+        ctx.strokeStyle = 'rgba(180,140,74,0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(360, y, 730, 56);
+        ctx.fillStyle = '#0B1B30';
+        ctx.font = 'bold 17px Segoe UI, sans-serif';
+        ctx.fillText(`${p.name} (${p.role})`, 380, y + 25);
+        ctx.fillStyle = '#475569';
+        ctx.font = '13px Segoe UI, sans-serif';
+        ctx.fillText(`${p.email}${p.phone ? ` • ${p.phone}` : ''}`, 380, y + 44);
+        ctx.fillStyle = '#1E293B';
+        ctx.font = 'bold 13px Segoe UI, sans-serif';
+        ctx.fillText(p.college || '', 900, y + 34);
+      });
+
+      // Bottom strip
+      ctx.fillStyle = '#1E293B';
+      ctx.font = 'bold 15px Segoe UI, sans-serif';
+      ctx.fillText('19–20 Dec 2026   •   Chalapathi Institute, Guntur   •   In-person', 360, 712);
+
+      // QR Code on stub
+      const svgData = new XMLSerializer().serializeToString(svgEl);
+      const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgData)}`;
+      const qrImg = await loadImage(svgUrl);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(1195, 210, 240, 240);
+      ctx.strokeStyle = '#D4A95B';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(1195, 210, 240, 240);
+      ctx.drawImage(qrImg, 1211, 226, 208, 208);
+
+      ctx.fillStyle = '#F7DDA4';
+      ctx.font = 'bold 28px Georgia, serif';
+      ctx.fillText('T', 1304, 140);
+      ctx.font = 'bold 15px Segoe UI, sans-serif';
+      ctx.fillText('SCAN FOR ENTRY', 1244, 505);
+      ctx.strokeStyle = '#D4A95B';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1210, 548, 210, 48);
+      ctx.fillText('VERIFIED ENTRY', 1244, 578);
+
+      const link = document.createElement('a');
+      link.download = `Teklozy-Pass-${registration.id}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch {
+      handlePrintPass();
+    }
+  };
+
+  const actionBar = actionsOnTop ? (
+    <div className="tk-cred-actions-bar tk-cred-actions-top flex flex-wrap items-center justify-between gap-2 px-1">
       <div className="tk-cred-action-row flex items-center gap-2 w-full sm:w-auto">
         {extraActions}
         <button
           type="button"
           onClick={handleCopyId}
           aria-label="Copy Pass ID"
-          className="inline-flex flex-1 sm:flex-none justify-center items-center whitespace-nowrap gap-1.5 px-3.5 py-2.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+          className="inline-flex flex-1 sm:flex-none justify-center items-center whitespace-nowrap gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
         >
           {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
           {copied ? 'Copied' : 'Copy ID'}
         </button>
         <button
           type="button"
+          onClick={handleDownloadPass}
+          className="inline-flex flex-1 sm:flex-none justify-center items-center whitespace-nowrap gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+        >
+          <Download size={14} />
+          Download
+        </button>
+        <button
+          type="button"
           onClick={handlePrintPass}
-          className="inline-flex flex-1 sm:flex-none justify-center items-center whitespace-nowrap gap-1.5 px-4 py-2.5 rounded-full bg-[#071A30] hover:bg-[#102E4F] text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+          className="inline-flex flex-1 sm:flex-none justify-center items-center whitespace-nowrap gap-1.5 px-4 py-2 rounded-full bg-[#071A30] hover:bg-[#102E4F] text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
         >
           <Printer size={14} />
           Print
         </button>
+      </div>
+    </div>
+  ) : (
+    <div className="tk-cred-actions-bar tk-cred-actions-bottom">
+      <div className="tk-cred-checkin-note">
+        <Info size={14} className="shrink-0 text-slate-500" />
+        <span>
+          Present this credential QR at check-in on <strong>19 Dec 2026</strong>.
+        </span>
+      </div>
+      <div className="tk-cred-action-grid">
+        {extraActions}
+        <button
+          type="button"
+          onClick={handleDownloadPass}
+          className="tk-cred-btn-primary"
+        >
+          <Download size={15} />
+          Download Pass
+        </button>
+        <div className="tk-cred-btn-pair">
+          <button
+            type="button"
+            onClick={handleCopyId}
+            aria-label="Copy Pass ID"
+            className="tk-cred-btn-secondary"
+          >
+            {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+            {copied ? 'Copied ID' : 'Copy Pass ID'}
+          </button>
+          <button
+            type="button"
+            onClick={handlePrintPass}
+            className="tk-cred-btn-secondary"
+          >
+            <Printer size={14} />
+            Print Pass
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -376,35 +586,43 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
     <div className={`tk-cred-wrapper space-y-2.5 ${compact ? 'tk-cred-compact' : ''}`}>
       {actionsOnTop && actionBar}
       <div className="tk-cred-stage">
-        <div className="tk-cred-statue-bg" aria-hidden="true">
-          <img src="/hackathon-hero.png" alt="" />
-        </div>
-
-        <div className="tk-cred-header">
-          <div className="tk-cred-brand-row">
-            <img src={logoPng} alt="Teklozy" className="w-6 h-6 object-contain" />
-            <span className="tk-cred-brand">
-              Tek<span style={{ color: '#38BDF8' }}>lozy</span>
-            </span>
-          </div>
-          <div className="tk-cred-titlebox">
-            <div className="tk-cred-title-row">
-              <LaurelSprig className="tk-cred-laurel" />
-              <h3 className="tk-cred-title">
-                HACKATHON <em>2026</em>
-              </h3>
-              <LaurelSprig flip className="tk-cred-laurel" />
+        <div className="tk-cred-ticket">
+          <div className="tk-cred-main">
+            <div className="tk-cred-statue-bg" aria-hidden="true">
+              <img src="/pass-statue.jpg" alt="" />
             </div>
-            <div className="tk-cred-subpill">Official Participant Pass</div>
-          </div>
-        </div>
 
-        <div className="tk-cred-ticket-area">
-          <div className="tk-cred-ticket">
+            <div className="tk-cred-header">
+              <div className="tk-cred-brand-row">
+                <img src={logoPng} alt="Teklozy" className="w-6 h-6 object-contain" />
+                <span className="tk-cred-brand">
+                  Tek<span className="tk-cred-brand-accent">lozy</span>
+                </span>
+              </div>
+              <div className="tk-cred-titlebox">
+                <div className="tk-cred-title-row">
+                  <LaurelSprig className="tk-cred-laurel" />
+                  <h3 className="tk-cred-title">
+                    HACKATHON <em>2026</em>
+                  </h3>
+                  <LaurelSprig flip className="tk-cred-laurel" />
+                </div>
+                <div className="tk-cred-subpill">
+                  <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
+                  Official Participant Pass
+                  <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
+                </div>
+              </div>
+            </div>
+
             <div className="tk-cred-parchment">
               <div className="tk-cred-passid-row">
                 <div className="min-w-0">
-                  <div className="tk-cred-passid-label">Pass ID</div>
+                  <div className="tk-cred-passid-label">
+                    <LaurelSprig className="tk-cred-passid-laurel" />
+                    <span>Pass ID</span>
+                    <LaurelSprig flip className="tk-cred-passid-laurel" />
+                  </div>
                   <div className="tk-cred-passid-val">{registration.id}</div>
                 </div>
                 <button type="button" onClick={handleCopyId} className="tk-cred-copy-btn" aria-label="Copy Pass ID">
@@ -474,27 +692,37 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
                 </div>
               </div>
             </div>
+          </div>
 
-            <div className="tk-cred-stub">
+          <div className="tk-cred-stub">
               <div className="tk-cred-notch left" aria-hidden="true" />
               <div className="tk-cred-notch right" aria-hidden="true" />
-              <div className="tk-cred-qr-row">
-                <LaurelBranch className="tk-cred-qr-laurel" />
-                <div className="tk-cred-qr-wrap">
-                  <i className="c tl" /><i className="c tr" /><i className="c bl" /><i className="c br" />
-                  <div ref={qrContainerRef} className="tk-cred-qr-frame">
-                    <QRCodeSVG value={qrPayload} size={160} level="M" includeMargin={false} bgColor="#FFFFFF" fgColor="#071A30" />
-                  </div>
+              <div className="tk-cred-crest-row">
+                <span className="tk-cred-crest-line" aria-hidden="true" />
+                <div className="tk-cred-crest" aria-hidden="true">
+                  <LaurelSprig className="tk-cred-crest-laurel" />
+                  <span className="tk-cred-crest-circle">T</span>
+                  <LaurelSprig flip className="tk-cred-crest-laurel" />
                 </div>
-                <LaurelBranch flip className="tk-cred-qr-laurel" />
+                <span className="tk-cred-crest-line" aria-hidden="true" />
               </div>
-              <div className="tk-cred-scan">Scan for entry</div>
-              <div className="tk-cred-verified">
-                <ShieldCheck size={16} />
-                Verified Entry
+              <div className="tk-cred-qr-wrap">
+                <i className="c tl" /><i className="c tr" /><i className="c bl" /><i className="c br" />
+                <div ref={qrContainerRef} className="tk-cred-qr-frame">
+                  <QRCodeSVG value={qrPayload} size={160} level="M" includeMargin={false} bgColor="#FFFFFF" fgColor="#071A30" />
+                </div>
+              </div>
+              <div className="tk-cred-stub-info">
+                <div className="tk-cred-scan">Scan for entry</div>
+                <div className="tk-cred-star-line" aria-hidden="true">
+                  <span className="tk-cred-star-diamond">✦</span>
+                </div>
+                <div className="tk-cred-verified">
+                  <ShieldCheck size={15} />
+                  Verified Entry
+                </div>
               </div>
             </div>
-          </div>
         </div>
       </div>
 
