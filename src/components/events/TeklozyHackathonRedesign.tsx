@@ -1374,11 +1374,6 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
 
                 <div className="registration-layout">
                   <div className="registration-stage">
-                    {formError && (
-                      <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '10px 14px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 600, marginBottom: '14px' }}>
-                        {formError}
-                      </div>
-                    )}
                     {/* STEP 0: TEAM LEADER DETAILS */}
                     {step === 0 && (
                       <>
@@ -1686,7 +1681,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                     )}
                   </div>
 
-                  <aside className="registration-summary">
+                  <aside className={`registration-summary summary-step-${step}`}>
                     <div className="summary-art">
                       <span>TEKLOZY HACKATHON 2026</span>
                       <b>
@@ -1725,6 +1720,15 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                   </aside>
                 </div>
 
+                {formError && (
+                  <div
+                    role="alert"
+                    style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '10px 14px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 600, marginTop: '16px' }}
+                  >
+                    {formError}
+                  </div>
+                )}
+
                 <div className="registration-actions">
                   {step > 0 && (
                     <button className="back-button" onClick={() => setStep(step - 1)}>
@@ -1758,50 +1762,38 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                 </div>
               </>
             ) : (
-              <div className="registration-success" style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-                <div className="success-icon">
-                  <CheckCircle2 />
+              <div className="registration-success compact-success">
+                <div className="success-head">
+                  <span className="success-badge"><CheckCircle2 /></span>
+                  <div>
+                    <h2>You&apos;re in!</h2>
+                    <span className="success-sub">Registration verified &middot; {confirmedPassId}</span>
+                  </div>
                 </div>
-                <div className="eyebrow">
-                  <i></i> REGISTRATION VERIFIED
-                </div>
-                <h2>
-                  You&apos;re on your<br />
-                  <em>way to build.</em>
-                </h2>
-                <p>
-                  Your registration for Teklozy Hackathon 2026 has been confirmed. Your unique Pass ID is <b>{confirmedPassId}</b> — save or print your QR pass below, and view it anytime in your Profile.
-                </p>
 
                 {confirmedRegistration && (
-                  <div style={{ width: '100%', marginTop: '14px', marginBottom: '16px' }}>
-                    <HackathonPassCard registration={confirmedRegistration} compact />
-                  </div>
+                  <HackathonPassCard
+                    registration={confirmedRegistration}
+                    compact
+                    actionsOnTop
+                    extraActions={
+                      <button
+                        type="button"
+                        className="tk-cred-primary-action"
+                        onClick={() => {
+                          closeRegistrationModal();
+                          if (typeof window !== 'undefined') {
+                            window.location.hash = '#passes';
+                          } else if (onOpenProfile) {
+                            onOpenProfile();
+                          }
+                        }}
+                      >
+                        <ArrowUpRight size={14} /> My Passes
+                      </button>
+                    }
+                  />
                 )}
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
-                  <button
-                    type="button"
-                    className="pill-button dark"
-                    onClick={() => {
-                      closeRegistrationModal();
-                      if (typeof window !== 'undefined') {
-                        window.location.hash = '#passes';
-                      } else if (onOpenProfile) {
-                        onOpenProfile();
-                      }
-                    }}
-                  >
-                    View Pass in Passes <ArrowUpRight />
-                  </button>
-                  <button
-                    type="button"
-                    className="back-button"
-                    onClick={closeRegistrationModal}
-                  >
-                    Done
-                  </button>
-                </div>
               </div>
             )}
           </div>

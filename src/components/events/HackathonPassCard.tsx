@@ -12,6 +12,11 @@ import {
   User,
   Layers,
   Building2,
+  Mail,
+  Sprout,
+  HeartPulse,
+  Landmark,
+  Phone,
 } from 'lucide-react';
 import logoPng from '../../assets/images/erasebg-teklozy.webp';
 import { EventRegistration } from '../../types/events';
@@ -20,6 +25,8 @@ import '../../styles/pass-credential.css';
 interface HackathonPassCardProps {
   registration: EventRegistration;
   compact?: boolean;
+  actionsOnTop?: boolean;
+  extraActions?: React.ReactNode;
 }
 
 export interface PassParticipantEntry {
@@ -103,13 +110,67 @@ const LaurelSprig: React.FC<{ flip?: boolean; className?: string }> = ({
   </svg>
 );
 
+const LAUREL_LEAVES = (() => {
+  const P = [[46, 126], [14, 100], [8, 50], [34, 4]];
+  const pt = (t: number) => {
+    const u = 1 - t;
+    const x = u ** 3 * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t ** 3 * P[3][0];
+    const y = u ** 3 * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t ** 3 * P[3][1];
+    return [x, y];
+  };
+  const leaves: { x: number; y: number; r: number; k: number }[] = [];
+  for (let i = 0; i < 9; i++) {
+    const t = 0.1 + i * 0.1;
+    const [x, y] = pt(t);
+    const [x2, y2] = pt(t + 0.02);
+    const ang = (Math.atan2(y2 - y, x2 - x) * 180) / Math.PI;
+    const k = 1 - i * 0.045;
+    leaves.push({ x, y, r: ang - 55, k }, { x, y, r: ang + 55, k });
+  }
+  return leaves;
+})();
+
+const LaurelBranch: React.FC<{ flip?: boolean; className?: string }> = ({ flip = false, className }) => (
+  <svg
+    className={className}
+    viewBox="0 0 60 130"
+    fill="none"
+    style={flip ? { transform: 'scaleX(-1)' } : undefined}
+    aria-hidden="true"
+  >
+    <path d="M46 126C14 100 8 50 34 4" stroke="#E6B866" strokeWidth="2.2" strokeLinecap="round" />
+    {LAUREL_LEAVES.map((l, i) => (
+      <ellipse
+        key={i}
+        cx={0}
+        cy={-7 * l.k}
+        rx={4.2 * l.k}
+        ry={8.5 * l.k}
+        transform={`translate(${l.x} ${l.y}) rotate(${l.r + 90})`}
+        fill={i % 2 ? '#E6B866' : '#F3C978'}
+      />
+    ))}
+  </svg>
+);
+
+const getTrackStyle = (track?: string): { tone: string; Icon: React.ElementType } => {
+  const t = (track || '').toLowerCase();
+  if (t.includes('agri')) return { tone: 'green', Icon: Sprout };
+  if (t.includes('med') || t.includes('health')) return { tone: 'red', Icon: HeartPulse };
+  if (t.includes('fin')) return { tone: 'gold', Icon: Landmark };
+  return { tone: 'blue', Icon: Layers };
+};
+
 export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
   registration,
   compact = false,
+  actionsOnTop = false,
+  extraActions,
 }) => {
   const qrContainerRef = useRef<HTMLDivElement | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const trackStyle = getTrackStyle(registration.preferredDomain);
   const participants = getPassParticipants(registration);
   const qrPayload = buildPassQrPayload(registration);
 
@@ -281,218 +342,163 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
     printWin.document.close();
   };
 
-  return (
-    <div className="tk-cred-wrapper space-y-3">
-      <div className="tk-cred-stage">
-        {/* Left Classical Statue & Arch Artwork (mirrored so statue faces credential) */}
-        {!compact && (
-          <div className="tk-cred-statue-bg" aria-hidden="true">
-            <img src="/hackathon-hero.png" alt="" />
-          </div>
-        )}
-
-        {/* Top Classical Event Title & Laurels */}
-        <div className="tk-cred-header">
-          <div className="tk-cred-brand-row">
-            <span className="tk-cred-hairline" />
-            <img src={logoPng} alt="Teklozy" className="w-5 h-5 object-contain" />
-            <span className="text-sm font-extrabold tracking-tight text-white">
-              Tek<span className="text-[#38BDF8]">lozy</span>
-            </span>
-            <span className="tk-cred-hairline" />
-          </div>
-
-          <div className="tk-cred-title-row">
-            <LaurelSprig className="w-7 h-7 sm:w-9 sm:h-9 shrink-0" />
-            <h3 className="tk-cred-title">HACKATHON 2026</h3>
-            <LaurelSprig flip className="w-7 h-7 sm:w-9 sm:h-9 shrink-0" />
-          </div>
-
-          <div className="tk-cred-subpill">
-            Official Participant Credential
-          </div>
-        </div>
-
-        {/* Offset Ticket Container (leaves left statue visible on desktop) */}
-        <div className={`tk-cred-ticket-area ${!compact ? 'with-statue-offset' : ''}`}>
-          <div className="tk-cred-ticket">
-            {/* LEFT: Ivory Marble Parchment Panel */}
-            <div className="tk-cred-parchment">
-              {/* Pass ID Plaque */}
-              <div className="tk-cred-passid-plaque">
-                <div className="tk-cred-passid-label">
-                  <span>Pass ID</span>
-                </div>
-                <div className="tk-cred-passid-val">{registration.id}</div>
-              </div>
-
-              {/* Team & Track Row */}
-              <div className="grid grid-cols-2 gap-3 py-2 border-y border-[#B48C4A]/30">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#F4E3BD]/80 text-[#7F5B1E] flex items-center justify-center shrink-0">
-                    <Users size={16} />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="block text-[9.5px] font-extrabold uppercase tracking-wider text-[#785B2A]">
-                      Team
-                    </span>
-                    <span
-                      className="block text-sm sm:text-base font-bold text-[#091B32] truncate"
-                      style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-                    >
-                      {registration.teamName || registration.fullName}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2.5 min-w-0 border-l border-[#B48C4A]/30 pl-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#F4E3BD]/80 text-[#7F5B1E] flex items-center justify-center shrink-0">
-                    <Layers size={16} />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="block text-[9.5px] font-extrabold uppercase tracking-wider text-[#785B2A]">
-                      Track
-                    </span>
-                    <span
-                      className="block text-sm sm:text-base font-bold text-[#091B32] truncate"
-                      style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-                    >
-                      {registration.preferredDomain}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Participants Roster (Supports 1 to 4 members cleanly) */}
-              <div>
-                <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#785B2A] mb-1.5">
-                  <Users size={12} />
-                  <span>Participants ({participants.length})</span>
-                </div>
-                <div className="space-y-1.5">
-                  {participants.map((p, idx) => (
-                    <div
-                      key={`${p.email}-${idx}`}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B48C4A]/30 bg-white/75 px-3 py-1.5 text-xs"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div
-                          className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
-                            idx === 0
-                              ? 'bg-[#F3D999] text-[#6B4B12]'
-                              : 'bg-slate-200/80 text-slate-600'
-                          }`}
-                        >
-                          {idx === 0 ? <Crown size={13} /> : <User size={13} />}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-extrabold text-[#091B32]">{p.name}</span>
-                            <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                idx === 0
-                                  ? 'bg-[#F3D999] text-[#6B4B12]'
-                                  : 'bg-slate-200 text-slate-700'
-                              }`}
-                            >
-                              {p.role}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-slate-600 truncate max-w-[260px] sm:max-w-[340px]">
-                            {p.email}{p.phone ? ` • ${p.phone}` : ''}
-                          </div>
-                        </div>
-                      </div>
-                      {p.college && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 truncate max-w-[165px]">
-                          <Building2 size={12} className="text-[#8B6524] shrink-0" />
-                          <span className="truncate">{p.college}</span>
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Bottom Venue & Date Strip */}
-              <div className="pt-2 border-t border-[#B48C4A]/30 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#1E293B]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar size={12} className="text-[#8B6524]" /> 19–20 Dec 2026
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin size={12} className="text-[#8B6524]" /> Chalapathi Institute, Guntur
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Layers size={12} className="text-[#8B6524]" /> In-person
-                </span>
-              </div>
-            </div>
-
-            {/* RIGHT: Detachable Dark-Navy QR Stub */}
-            <div className="tk-cred-stub">
-              <div className="tk-cred-notch-top" aria-hidden="true" />
-              <div className="tk-cred-notch-bottom" aria-hidden="true" />
-
-              {/* Gold T Laurel Crest */}
-              <div className="flex items-center gap-1">
-                <LaurelSprig className="w-5 h-5" />
-                <div
-                  className="w-9 h-9 rounded-full border-2 border-[#D4A95B] bg-[#D4A95B]/15 flex items-center justify-center text-base font-extrabold text-[#F3C978] shadow-[0_0_16px_rgba(243,201,120,0.28)]"
-                  style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-                >
-                  T
-                </div>
-                <LaurelSprig flip className="w-5 h-5" />
-              </div>
-
-              {/* Real Dynamic QR Code */}
-              <div ref={qrContainerRef} className="tk-cred-qr-frame">
-                <QRCodeSVG
-                  value={qrPayload}
-                  size={compact ? 116 : 142}
-                  level="M"
-                  includeMargin={false}
-                  bgColor="#FFFFFF"
-                  fgColor="#071A30"
-                />
-              </div>
-
-              {/* Verified Entry Seal */}
-              <div className="w-full space-y-1.5">
-                <div className="inline-flex items-center justify-center gap-1.5 w-full px-3 py-1.5 rounded-xl border border-[#D4A95B]/80 bg-[#D4A95B]/15 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#FCE6B4]">
-                  <ShieldCheck size={13} className="text-[#F3C978]" />
-                  Verified Entry
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Screen-only Action Bar (Copy Pass ID + Print Pass) */}
-      <div className="tk-cred-actions-bar flex flex-wrap items-center justify-between gap-2 px-1">
+  const actionBar = (
+    <div className="tk-cred-actions-bar flex flex-wrap items-center justify-between gap-2 px-1">
+      {!actionsOnTop && (
         <span className="text-xs text-slate-500">
           Present this credential QR at check-in on <strong>19 Dec 2026</strong>.
         </span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCopyId}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
-          >
-            {copied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
-            {copied ? 'Copied ID' : 'Copy Pass ID'}
-          </button>
-          <button
-            type="button"
-            onClick={handlePrintPass}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#071A30] hover:bg-[#102E4F] text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
-          >
-            <Printer size={13} />
-            Print Pass
-          </button>
+      )}
+      <div className="tk-cred-action-row flex items-center gap-2 w-full sm:w-auto">
+        {extraActions}
+        <button
+          type="button"
+          onClick={handleCopyId}
+          aria-label="Copy Pass ID"
+          className="inline-flex flex-1 sm:flex-none justify-center items-center whitespace-nowrap gap-1.5 px-3.5 py-2.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+        >
+          {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+          {copied ? 'Copied' : 'Copy ID'}
+        </button>
+        <button
+          type="button"
+          onClick={handlePrintPass}
+          className="inline-flex flex-1 sm:flex-none justify-center items-center whitespace-nowrap gap-1.5 px-4 py-2.5 rounded-full bg-[#071A30] hover:bg-[#102E4F] text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+        >
+          <Printer size={14} />
+          Print
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="tk-cred-wrapper space-y-3">
+      {actionsOnTop && actionBar}
+      <div className="tk-cred-stage">
+        <div className="tk-cred-statue-bg" aria-hidden="true">
+          <img src="/hackathon-hero.png" alt="" />
+        </div>
+
+        <div className="tk-cred-header">
+          <div className="tk-cred-brand-row">
+            <img src={logoPng} alt="Teklozy" className="w-6 h-6 object-contain" />
+            <span className="tk-cred-brand">
+              Tek<span style={{ color: '#38BDF8' }}>lozy</span>
+            </span>
+          </div>
+          <div className="tk-cred-titlebox">
+            <div className="tk-cred-title-row">
+              <LaurelSprig className="tk-cred-laurel" />
+              <h3 className="tk-cred-title">
+                HACKATHON <em>2026</em>
+              </h3>
+              <LaurelSprig flip className="tk-cred-laurel" />
+            </div>
+            <div className="tk-cred-subpill">Official Participant Pass</div>
+          </div>
+        </div>
+
+        <div className="tk-cred-ticket-area">
+          <div className="tk-cred-ticket">
+            <div className="tk-cred-parchment">
+              <div className="tk-cred-passid-row">
+                <div className="min-w-0">
+                  <div className="tk-cred-passid-label">Pass ID</div>
+                  <div className="tk-cred-passid-val">{registration.id}</div>
+                </div>
+                <button type="button" onClick={handleCopyId} className="tk-cred-copy-btn" aria-label="Copy Pass ID">
+                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                </button>
+              </div>
+
+              <div className="tk-cred-meta">
+                <div className="tk-cred-meta-item">
+                  <span className="tk-cred-ico blue"><Users size={20} /></span>
+                  <div className="min-w-0">
+                    <span className="tk-cred-k">Team</span>
+                    <span className="tk-cred-v">{registration.teamName || registration.fullName}</span>
+                  </div>
+                </div>
+                <div className="tk-cred-meta-item">
+                  <span className={`tk-cred-ico ${trackStyle.tone}`}><trackStyle.Icon size={20} /></span>
+                  <div className="min-w-0">
+                    <span className="tk-cred-k">Track</span>
+                    <span className="tk-cred-v">{registration.preferredDomain}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="tk-cred-roster-head">
+                <span>Team Members ({participants.length})</span>
+                <i />
+              </div>
+              <div className="tk-cred-roster">
+                {participants.map((p, idx) => (
+                  <div key={`${p.email}-${idx}`} className="tk-cred-member">
+                    <span className={`tk-cred-avatar ${idx === 0 ? 'lead' : ''}`}>
+                      {idx === 0 ? <Crown size={16} /> : <User size={16} />}
+                    </span>
+                    <div className="tk-cred-member-main">
+                      <div className="tk-cred-member-top">
+                        <b>{p.name}</b>
+                        <span className={`tk-cred-role ${idx === 0 ? 'lead' : ''}`}>{p.role}</span>
+                      </div>
+                      <div className="tk-cred-contact">
+                        <span><Mail size={12} />{p.email}</span>
+                        {p.phone && <span><Phone size={12} />{p.phone}</span>}
+                      </div>
+                    </div>
+                    {p.college && (
+                      <div className="tk-cred-college">
+                        <Building2 size={16} />
+                        <span>{p.college}</span>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="tk-cred-info">
+                <div>
+                  <span className="tk-cred-ico sm"><Calendar size={16} /></span>
+                  <span>19 – 20 Dec 2026</span>
+                </div>
+                <div>
+                  <span className="tk-cred-ico sm"><MapPin size={16} /></span>
+                  <span>Chalapathi Institute, Guntur</span>
+                </div>
+                <div>
+                  <span className="tk-cred-ico sm"><Layers size={16} /></span>
+                  <span>In-person</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="tk-cred-stub">
+              <div className="tk-cred-notch left" aria-hidden="true" />
+              <div className="tk-cred-notch right" aria-hidden="true" />
+              <div className="tk-cred-qr-row">
+                <LaurelBranch className="tk-cred-qr-laurel" />
+                <div className="tk-cred-qr-wrap">
+                  <i className="c tl" /><i className="c tr" /><i className="c bl" /><i className="c br" />
+                  <div ref={qrContainerRef} className="tk-cred-qr-frame">
+                    <QRCodeSVG value={qrPayload} size={160} level="M" includeMargin={false} bgColor="#FFFFFF" fgColor="#071A30" />
+                  </div>
+                </div>
+                <LaurelBranch flip className="tk-cred-qr-laurel" />
+              </div>
+              <div className="tk-cred-scan">Scan for entry</div>
+              <div className="tk-cred-verified">
+                <ShieldCheck size={16} />
+                Verified Entry
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+
+      {!actionsOnTop && actionBar}
     </div>
   );
 };
