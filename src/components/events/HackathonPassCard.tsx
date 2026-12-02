@@ -709,29 +709,39 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
             <CornerFlourish pos="bl" />
             <div className="tk-cred-marble-veins" aria-hidden="true" />
             <div className="tk-cred-statue-bg" aria-hidden="true">
-              <img src="/pass-statue.jpg" alt="" />
+              <img src="/pass-statue-arch.png" alt="" />
             </div>
 
             <div className="tk-cred-header">
               <div className="tk-cred-brand-row">
-                <img src={logoPng} alt="Teklozy" className="w-6 h-6 object-contain" />
-                <span className="tk-cred-brand">
-                  Tek<span className="tk-cred-brand-accent">lozy</span>
-                </span>
+                <img src="/pass-teklozy-logo.png" alt="Teklozy" className="tk-cred-brand-img" />
+                <div className="tk-cred-brand-mobile">
+                  <img src={logoPng} alt="Teklozy" className="w-6 h-6 object-contain" />
+                  <span className="tk-cred-brand">
+                    Tek<span className="tk-cred-brand-accent">lozy</span>
+                  </span>
+                </div>
               </div>
               <div className="tk-cred-title-cluster">
-                <LaurelSprig className="tk-cred-laurel" />
-                <div className="tk-cred-titlebox">
-                  <h3 className="tk-cred-title">
-                    HACKATHON <em>2026</em>
-                  </h3>
-                  <div className="tk-cred-subpill">
-                    <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
-                    Official Participant Pass
-                    <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
+                <img
+                  src="/pass-header-title.png"
+                  alt="HACKATHON 2026 — Official Participant Pass"
+                  className="tk-cred-title-img"
+                />
+                <div className="tk-cred-title-mobile">
+                  <LaurelSprig className="tk-cred-laurel" />
+                  <div className="tk-cred-titlebox">
+                    <h3 className="tk-cred-title">
+                      HACKATHON <em>2026</em>
+                    </h3>
+                    <div className="tk-cred-subpill">
+                      <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
+                      Official Participant Pass
+                      <span className="tk-cred-subpill-gem" aria-hidden="true">◆</span>
+                    </div>
                   </div>
+                  <LaurelSprig flip className="tk-cred-laurel" />
                 </div>
-                <LaurelSprig flip className="tk-cred-laurel" />
               </div>
             </div>
 
@@ -822,12 +832,11 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
               <div className="tk-cred-notch left" aria-hidden="true" />
               <div className="tk-cred-notch right" aria-hidden="true" />
               <div className="tk-cred-crest-row">
-                <span className="tk-cred-crest-line" aria-hidden="true" />
-                <div className="tk-cred-crest" aria-hidden="true">
+                <img src="/pass-t-crest.png" alt="" className="tk-cred-crest-img" aria-hidden="true" />
+                <div className="tk-cred-crest tk-cred-crest-mobile" aria-hidden="true">
                   <CrestWreath />
                   <span className="tk-cred-crest-circle">T</span>
                 </div>
-                <span className="tk-cred-crest-line" aria-hidden="true" />
               </div>
               <div className="tk-cred-qr-wrap">
                 <i className="c tl" /><i className="c tr" /><i className="c bl" /><i className="c br" />
