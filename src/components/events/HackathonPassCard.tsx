@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Printer,
@@ -88,37 +88,74 @@ function escapeHtml(value: string): string {
 const LaurelSprig: React.FC<{ flip?: boolean; className?: string }> = ({
   flip = false,
   className = 'w-7 h-7',
-}) => (
-  <svg
-    className={className}
-    viewBox="0 0 64 64"
-    fill="none"
-    style={flip ? { transform: 'scaleX(-1)' } : undefined}
-    aria-hidden="true"
-  >
-    <defs>
-      <linearGradient id="tkGoldLeaf" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFF0B8" />
-        <stop offset="45%" stopColor="#E6B456" />
-        <stop offset="100%" stopColor="#9E6D1E" />
-      </linearGradient>
-    </defs>
-    <path
-      d="M48 54C30 46 20 32 18 11"
-      stroke="url(#tkGoldLeaf)"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-    />
-    <path d="M18 8C14 14 14 20 18 23C22 20 22 14 18 8Z" fill="url(#tkGoldLeaf)" />
-    <path d="M10 17C10 23 13 28 19 29C20 24 16 19 10 17Z" fill="url(#tkGoldLeaf)" />
-    <path d="M26 16C21 19 20 25 23 29C28 26 29 20 26 16Z" fill="url(#tkGoldLeaf)" />
-    <path d="M11 28C12 34 17 38 23 38C22 33 17 29 11 28Z" fill="url(#tkGoldLeaf)" />
-    <path d="M29 26C24 29 24 35 28 38C33 35 33 29 29 26Z" fill="url(#tkGoldLeaf)" />
-    <path d="M16 39C18 44 24 47 30 46C28 41 22 38 16 39Z" fill="url(#tkGoldLeaf)" />
-    <path d="M35 36C31 39 31 45 36 47C40 44 40 38 35 36Z" fill="url(#tkGoldLeaf)" />
-    <path d="M24 47C27 52 34 54 40 52C37 47 30 45 24 47Z" fill="url(#tkGoldLeaf)" />
-  </svg>
-);
+}) => {
+  const uid = useId().replace(/:/g, '');
+  const gradId = `tkGoldLeaf-${uid}`;
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 72 72"
+      fill="none"
+      style={flip ? { transform: 'scaleX(-1)' } : undefined}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="8" y1="8" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFF2BF" />
+          <stop offset="45%" stopColor="#E5B24C" />
+          <stop offset="100%" stopColor="#946216" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M54 62C33 52 21 35 19 10"
+        stroke={`url(#${gradId})`}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <path d="M19 6C14 13 14 20 19 24C24 20 24 13 19 6Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
+      <path d="M9 17C9 24 13 29 20 30C21 24 16 19 9 17Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
+      <path d="M28 16C22 19 21 26 25 30C30 27 31 20 28 16Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
+      <path d="M10 29C11 36 17 41 24 41C23 35 17 30 10 29Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
+      <path d="M31 27C25 30 25 37 30 41C36 37 36 30 31 27Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
+      <path d="M15 42C17 48 24 51 31 50C29 44 22 41 15 42Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
+      <path d="M38 39C33 42 33 49 39 51C44 48 44 41 38 39Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
+      <path d="M24 51C28 57 36 59 43 57C39 51 31 49 24 51Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
+      <path d="M46 49C42 53 43 59 49 60C53 56 52 50 46 49Z" fill={`url(#${gradId})`} stroke="#7D5211" strokeWidth="0.6" />
+    </svg>
+  );
+};
+
+const TicketSilhouetteSvg: React.FC = () => {
+  const uid = useId().replace(/:/g, '');
+  const borderGradId = `tkBorder-${uid}`;
+  const pathD =
+    'M 22,2.5 L 732,2.5 C 737,2.5 739,14 749,14 C 759,14 761,2.5 766,2.5 L 978,2.5 A 19.5,19.5 0 0 1 997.5,22 L 997.5,398 A 19.5,19.5 0 0 1 978,417.5 L 766,417.5 C 761,417.5 759,406 749,406 C 739,406 737,417.5 732,417.5 L 22,417.5 A 19.5,19.5 0 0 1 2.5,398 L 2.5,22 A 19.5,19.5 0 0 1 22,2.5 Z';
+  return (
+    <svg
+      className="tk-cred-silhouette-svg"
+      viewBox="0 0 1000 420"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={borderGradId} x1="0" y1="0" x2="1000" y2="420" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#C9943D" />
+          <stop offset="22%" stopColor="#FFEFA8" />
+          <stop offset="50%" stopColor="#C9943D" />
+          <stop offset="76%" stopColor="#FFF0B2" />
+          <stop offset="100%" stopColor="#A87424" />
+        </linearGradient>
+      </defs>
+      <path
+        d={pathD}
+        fill="none"
+        stroke={`url(#${borderGradId})`}
+        strokeWidth="3.5"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+};
 
 const CornerFlourish: React.FC<{ pos: 'tl' | 'tr' | 'bl' | 'br' }> = ({ pos }) => {
   const transforms: Record<'tl' | 'tr' | 'bl' | 'br', string> = {
@@ -626,6 +663,7 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
     <div className={`tk-cred-wrapper space-y-2.5 ${compact ? 'tk-cred-compact' : ''}`}>
       {actionsOnTop && actionBar}
       <div className="tk-cred-stage">
+        <TicketSilhouetteSvg />
         <div className="tk-cred-ticket">
           <div className="tk-cred-main">
             <CornerFlourish pos="tl" />
@@ -756,7 +794,7 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
               <div className="tk-cred-qr-wrap">
                 <i className="c tl" /><i className="c tr" /><i className="c bl" /><i className="c br" />
                 <div ref={qrContainerRef} className="tk-cred-qr-frame">
-                  <QRCodeSVG value={qrPayload} size={160} level="M" includeMargin={false} bgColor="#FFFFFF" fgColor="#071A30" />
+                  <QRCodeSVG value={qrPayload} size={160} level="L" includeMargin={false} bgColor="#FFFFFF" fgColor="#071A30" />
                 </div>
               </div>
               <div className="tk-cred-stub-info">
