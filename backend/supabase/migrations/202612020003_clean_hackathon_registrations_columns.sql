@@ -4,7 +4,31 @@
 -- Migration: 202612020003_clean_hackathon_registrations_columns.sql
 -- ============================================================================
 
--- 1. Backfill canonical columns from any temporary duplicate columns on existing rows
+-- 1. Make canonical columns safe for fresh database builds.
+alter table public.hackathon_registrations
+  add column if not exists team_leader_name text,
+  add column if not exists email text,
+  add column if not exists phone text,
+  add column if not exists college text,
+  add column if not exists track text,
+  add column if not exists registration_status text default 'Submitted',
+  add column if not exists leader_department text,
+  add column if not exists leader_year text,
+  add column if not exists leader_github text,
+  add column if not exists leader_linkedin text,
+  add column if not exists terms_version text,
+  add column if not exists event_title text,
+  add column if not exists razorpay_order_id text;
+
+-- Backfill canonical columns from temporary duplicate columns when they exist.
+do $$ begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'hackathon_registrations'
+      and column_name = 'leader_name'
+  ) then
+    execute $sql$
 update public.hackathon_registrations
 set
   team_leader_name = coalesce(nullif(team_leader_name, ''), leader_name),
@@ -26,6 +50,9 @@ where
   or phone is null
   or college is null
   or track is null;
+$sql$;
+  end if;
+end $$;
 
 -- 2. Drop redundant duplicate columns
 alter table public.hackathon_registrations

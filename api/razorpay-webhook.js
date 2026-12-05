@@ -1,11 +1,5 @@
 import { handleRazorpayWebhook } from '../backend/server/razorpayWebhookHandler.js';
 
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
-
 async function readRawBody(req) {
   if (typeof req.body === 'string') return req.body;
   if (Buffer.isBuffer(req.body)) return req.body.toString('utf8');
@@ -16,6 +10,13 @@ async function readRawBody(req) {
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
+}
+
+export async function POST(request) {
+  const rawBody = await request.text();
+  const signature = request.headers.get('x-razorpay-signature') || '';
+  const result = await handleRazorpayWebhook({ rawBody, signature, env: process.env });
+  return Response.json(result.body, { status: result.statusCode });
 }
 
 export default async function handler(req, res) {

@@ -60,20 +60,9 @@ export function getPassParticipants(registration: EventRegistration): PassPartic
 }
 
 export function buildPassQrPayload(registration: EventRegistration): string {
-  const participants = getPassParticipants(registration);
-  return JSON.stringify({
-    passId: registration.id,
-    event: registration.eventTitle || 'Teklozy Hackathon 2026',
-    dates: '19-20 Dec 2026',
-    venue: registration.location || 'Chalapathi Institute of Engineering and Technology, Guntur',
-    team: registration.teamName || registration.fullName,
-    track: registration.preferredDomain,
-    challenge: registration.challengeTitle || registration.motivation || '',
-    status: registration.status,
-    totalParticipants: participants.length,
-    participants,
-    registeredAt: registration.createdAt,
-  });
+  const passToken = registration.paymentTransactionId || registration.id;
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  return `${origin}/#checkin/${encodeURIComponent(passToken)}`;
 }
 
 function escapeHtml(value: string): string {

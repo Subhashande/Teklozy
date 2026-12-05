@@ -706,17 +706,6 @@ export async function submitClubApplication(
     }
   }
 
-  // Push club application row to Clubs Google Sheet via server-side API
-  if (typeof window !== 'undefined') {
-    fetch('/api/sheets/sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'club', payload: application }),
-    }).catch((err) => {
-      console.warn('Google Sheets club sync skipped/failed:', err);
-    });
-  }
-
   return application;
 }
 
@@ -997,7 +986,7 @@ export function filterApplicants(
       const hasSkill = app.skills?.some(
         (s) =>
           s.name.toLowerCase().includes(filters.skillName!.toLowerCase()) &&
-          (!filters.proficiency || filters.proficiency === 'all' || s.proficiency === filters.proficiency)
+          (!filters.proficiency || (filters.proficiency as string) === 'all' || String(s.proficiency) === String(filters.proficiency))
       );
       if (!hasSkill) return false;
     }

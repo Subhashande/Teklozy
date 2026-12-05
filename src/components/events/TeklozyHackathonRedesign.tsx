@@ -1376,7 +1376,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
           </div>
           <div className="sidebar-note">
             <ShieldCheck size={16} />
-            <span>Dynamic calculation at <span className="tk-price"><span className="rupee">₹</span>150</span> per participant. Secure Cashfree checkout.</span>
+            <span>Dynamic calculation at <span className="tk-price"><span className="rupee">₹</span>150</span> per participant. Secure Razorpay checkout.</span>
           </div>
         </aside>
       </section>
@@ -1491,10 +1491,10 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                             <input
                               type="email"
                               value={reg.email}
-                              readOnly={isLoggedIn && Boolean(reg.email)}
-                              onChange={(e) => {
-                                if (!isLoggedIn) updateReg('email', e.target.value);
-                              }}
+                              readOnly
+                              aria-readonly="true"
+                              title="The team leader is the signed-in account."
+                              onChange={() => undefined}
                               placeholder="leader@college.edu"
                               required
                             />

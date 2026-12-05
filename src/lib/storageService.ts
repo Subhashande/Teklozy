@@ -56,9 +56,13 @@ export async function uploadResume(
     throw new Error(validation.error);
   }
 
-  // Generate clean storage file path: applicants/{appId}/{timestamp}_{cleanFilename}
+  const session = await getValidSession();
+  if (isSupabaseConfigured && !session?.access_token) {
+    throw new Error('Please sign in again before uploading your resume.');
+  }
+
   const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const storagePath = `applicants/${applicationId}/${Date.now()}_${cleanName}`;
+  const storagePath = `applicants/${session?.user.id || applicationId}/${Date.now()}_${cleanName}`;
 
   onProgress?.(20);
 
@@ -75,8 +79,8 @@ export async function uploadResume(
   // If Supabase is configured and session is available, attempt private storage upload
   if (isSupabaseConfigured) {
     try {
-      const session = await getValidSession();
-      const token = session?.access_token || SUPABASE_ANON_KEY;
+      const token = session?.access_token;
+      if (!token) throw new Error('Missing authenticated session.');
 
       const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${RESUME_BUCKET}/${storagePath}`;
       const response = await fetch(uploadUrl, {
@@ -85,7 +89,7 @@ export async function uploadResume(
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/pdf',
-          'x-upsert': 'true',
+          'x-upsert': 'false',
         },
         body: file,
       });
@@ -99,14 +103,14 @@ export async function uploadResume(
           base64Data,
         };
       }
-      // If bucket does not exist yet on remote, log and fall back to local safe storage
-      console.warn('Storage upload returned non-ok, falling back to local storage buffer:', response.status);
+      throw new Error('Could not upload your resume. Please try again.');
     } catch (err) {
-      console.warn('Supabase storage upload error, continuing with local storage:', err);
+      if (err instanceof Error) throw err;
+      throw new Error('Could not upload your resume. Please try again.');
     }
   }
 
-  // Local progress completion
+  // Local progress completion for explicitly local/demo use.
   onProgress?.(100);
   return {
     fileName: file.name,

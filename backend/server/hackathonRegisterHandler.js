@@ -3,6 +3,7 @@ import {
   generateRandomCode,
   getProfileRole,
   getSupabaseConfig,
+  serviceHeaders,
   verifySupabaseAccessToken,
 } from './supabaseAuth.js';
 import { syncHackathonRegistrationToSheet } from './sheetsHandler.js';
@@ -73,11 +74,9 @@ export async function handleHackathonRegistration({ body, authHeader, env = proc
   }
 
   const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
-  // Use service role key if configured server-side, otherwise use the verified user's JWT (RLS enforces user_id = auth.uid())
-  const dbToken = serviceRoleKey || token;
-  const dbHeaders = {
+  const dbHeaders = serviceRoleKey ? serviceHeaders(env) : {
     apikey: anonKey,
-    Authorization: `Bearer ${dbToken}`,
+    Authorization: `Bearer ${token}`,
     'Content-Type': 'application/json',
   };
 
@@ -185,6 +184,12 @@ export async function handleHackathonRegistration({ body, authHeader, env = proc
   let paymentReference = body.orderId ? String(body.orderId).trim() : null;
 
   const hasRazorpayServerKeys = Boolean((env.RAZORPAY_KEY_ID || '').trim() && (env.RAZORPAY_KEY_SECRET || '').trim());
+  if (!hasRazorpayServerKeys) {
+    return {
+      statusCode: 503,
+      body: { ok: false, error: 'Online payment is not available right now.' },
+    };
+  }
   if (hasRazorpayServerKeys) {
     if (!body.razorpay_order_id || !body.razorpay_payment_id || !body.razorpay_signature) {
       return {
@@ -375,10 +380,9 @@ export async function handleRetryHackathonSheetsSync({ authHeader, env = process
     return { statusCode: 400, body: { ok: false, error: 'GOOGLE_HACKATHON_SHEET_ID is not configured.' } };
   }
 
-  const dbToken = serviceRoleKey || token;
-  const dbHeaders = {
+  const dbHeaders = serviceRoleKey ? serviceHeaders(env) : {
     apikey: anonKey,
-    Authorization: `Bearer ${dbToken}`,
+    Authorization: `Bearer ${token}`,
     'Content-Type': 'application/json',
   };
 

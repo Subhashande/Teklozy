@@ -489,17 +489,6 @@ export async function registerForEvent(
     }
   }
 
-  // Push registration row to Hackathon Google Sheet via server-side API
-  if (typeof window !== 'undefined') {
-    fetch('/api/sheets/sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'hackathon', payload: registration }),
-    }).catch((err) => {
-      console.warn('Google Sheets hackathon sync skipped/failed:', err);
-    });
-  }
-
   return registration;
 }
 

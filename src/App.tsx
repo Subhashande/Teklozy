@@ -14,6 +14,7 @@ import { OpportunitiesPage } from './components/pages/OpportunitiesPage';
 import { TeklozyPreloader } from './components/ui/TeklozyPreloader';
 import { HackathonFloatingNotification } from './components/ui/HackathonFloatingNotification';
 import { useTeklozyJourney } from './hooks/useTeklozyJourney';
+import { completeOAuthCallback } from './lib/supabase';
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
@@ -60,6 +61,15 @@ export default function App() {
     showContactModal,
     setShowContactModal,
   } = useTeklozyJourney(currentView === 'home');
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash.includes('access_token=') || hash.includes('error_description=')) {
+      completeOAuthCallback()
+        .then((ok) => window.location.replace(ok ? '/#profile' : '/#login'))
+        .catch(() => window.location.replace('/#login'));
+    }
+  }, []);
 
   // Open Contact modal if URL is /contact or #contact
   useEffect(() => {

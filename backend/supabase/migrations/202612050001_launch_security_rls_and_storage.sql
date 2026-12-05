@@ -159,9 +159,9 @@ begin
     insert into public.clubs (id, slug, name, category, description, mission, expected_participation)
     values
       ('dev-club', 'dev-club', 'Dev & Coding Club', 'Engineering', 'Full-stack engineering, systems, and competitive programming.', 'Build production software together.', '4-6 hours/week'),
-      ('ai-club', 'ai-club', 'AI & Data Science Club', 'AI & ML', 'Applied machine learning, LLMs, and data pipelines.', 'Ship practical AI projects.', '4-6 hours/week'),
-      ('cyber-club', 'cyber-club', 'Cybersecurity & Cloud Club', 'Security', 'AppSec, cloud infrastructure, and CTF labs.', 'Secure modern cloud systems.', '4-6 hours/week'),
-      ('design-club', 'design-club', 'Product & Design Club', 'Design', 'UI/UX systems, prototyping, and user research.', 'Craft thoughtful interfaces.', '4-6 hours/week'),
+      ('ai-data-club', 'ai-data-science-club', 'Artificial Intelligence & Data Science Club', 'AI & ML', 'Applied machine learning, generative AI, and data pipelines.', 'Learn and apply AI responsibly.', '4-6 hours/week'),
+      ('cyber-cloud-club', 'cybersecurity-cloud-club', 'Cybersecurity & Cloud Club', 'Security', 'AppSec, cloud infrastructure, and CTF labs.', 'Build and defend resilient systems.', '4-6 hours/week'),
+      ('design-creative-club', 'design-creative-club', 'Design & Creative Club', 'Design', 'UI/UX systems, prototyping, and user research.', 'Design useful, delightful products.', '4-6 hours/week'),
       ('innovation-club', 'innovation-club', 'Startup & Innovation Club', 'Ventures', 'Product strategy, pitch sprints, and early-stage ventures.', 'Turn ideas into real products.', '4-6 hours/week')
     on conflict (id) do nothing;
   end if;

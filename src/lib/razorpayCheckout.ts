@@ -60,10 +60,6 @@ async function ensureRazorpayScriptLoaded(): Promise<void> {
 }
 
 export async function openRazorpayCheckout(params: RazorpayCheckoutParams): Promise<RazorpaySuccessResponse> {
-  const keyId = (import.meta.env.VITE_RAZORPAY_KEY_ID || '').trim();
-  if (!keyId) {
-    throw new Error('Razorpay Key ID (VITE_RAZORPAY_KEY_ID) is not configured.');
-  }
   if (!params.accessToken) {
     throw new Error('Authentication required before starting payment.');
   }
@@ -86,7 +82,7 @@ export async function openRazorpayCheckout(params: RazorpayCheckoutParams): Prom
   });
 
   const orderData = await createRes.json().catch(() => ({}));
-  if (!createRes.ok || !orderData.order_id) {
+  if (!createRes.ok || !orderData.order_id || !orderData.key_id) {
     throw new Error(orderData.error || 'Could not initialize Razorpay payment order.');
   }
 
@@ -101,7 +97,7 @@ export async function openRazorpayCheckout(params: RazorpayCheckoutParams): Prom
     };
 
     const rzp = new window.Razorpay!({
-      key: keyId,
+      key: orderData.key_id,
       amount: orderData.amount,
       currency: orderData.currency || 'INR',
       order_id: orderData.order_id,
@@ -117,34 +113,10 @@ export async function openRazorpayCheckout(params: RazorpayCheckoutParams): Prom
           );
         },
       },
-      handler: async (response: RazorpaySuccessResponse) => {
-        try {
-          const verifyRes = await fetch('/api/verify-payment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            }),
-          });
-
-          const verifyData = await verifyRes.json().catch(() => ({}));
-          if (!verifyRes.ok || !verifyData.verified) {
-            finishError(verifyData.error || 'Payment signature verification failed. Please contact support.');
-            return;
-          }
-
-          if (!settled) {
-            settled = true;
-            resolve({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-          }
-        } catch (err) {
-          finishError(err instanceof Error ? err.message : 'Unable to verify payment signature.');
+      handler: (response: RazorpaySuccessResponse) => {
+        if (!settled) {
+          settled = true;
+          resolve(response);
         }
       },
     });

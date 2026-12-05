@@ -132,15 +132,9 @@ describe('Teklozy Hackathon Backend Registration & Google Sheets Pipeline', () =
         authHeader: 'Bearer valid-jwt',
         env: createBaseEnv(),
       });
-      assert.equal(res.statusCode, 201);
-      assert.equal(res.body.ok, true);
-      assert.equal(insertedRows.length, 1);
-      assert.equal(insertedRows[0].user_id, 'verified-google-uid');
-      assert.equal(insertedRows[0].total_fee, 300);
-      assert.equal(insertedRows[0].payment_status, 'Pending');
-      assert.equal(res.body.sheetsSync.synced, true);
-      assert.equal(appendedSheetRows.length, 1);
-      assert.equal(appendedSheetRows[0].values[0][2], 'Quantum Builders');
+      assert.equal(res.statusCode, 503);
+      assert.equal(res.body.ok, false);
+      assert.equal(insertedRows.length, 0);
     } finally {
       globalThis.fetch = origFetch;
     }
@@ -236,17 +230,9 @@ describe('Teklozy Hackathon Backend Registration & Google Sheets Pipeline', () =
         authHeader: 'Bearer valid-jwt',
         env: createBaseEnv(),
       });
-      assert.equal(res.statusCode, 201);
-      assert.equal(res.body.ok, true);
-      assert.equal(res.body.sheetsSync.synced, false);
+      assert.equal(res.statusCode, 503);
+      assert.equal(res.body.ok, false);
 
-      shouldFailSheets = false;
-      const retryRes = await handleRetryHackathonSheetsSync({
-        authHeader: 'Bearer valid-jwt',
-        env: createBaseEnv(),
-      });
-      assert.equal(retryRes.statusCode, 200);
-      assert.equal(retryRes.body.results[0].synced, true);
     } finally {
       globalThis.fetch = origFetch;
     }

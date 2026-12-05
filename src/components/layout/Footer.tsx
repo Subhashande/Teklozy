@@ -48,7 +48,7 @@ export const Footer: React.FC<FooterProps> = ({
     if (onOpenContact) {
       onOpenContact();
     } else {
-      window.location.href = 'mailto:hello@teklozy.com';
+      window.location.href = 'mailto:teklozy@gmail.com';
     }
   };
 
@@ -157,7 +157,7 @@ export const Footer: React.FC<FooterProps> = ({
               <ul className="space-y-2 sm:space-y-2.5 text-[15px] sm:text-[15px] text-slate-300 font-medium">
                 <li>
                   <a
-                    href="mailto:hello@teklozy.com"
+                    href="mailto:teklozy@gmail.com"
                     className="hover:text-sky-300 transition-all duration-200 inline-flex items-center gap-1.5 group"
                   >
                     <span>Email</span>

@@ -98,6 +98,7 @@ export async function createRazorpayOrder({
         order_id: order.id,
         amount: order.amount,
         currency: order.currency,
+        key_id: keyId,
       },
     };
   } catch (error) {

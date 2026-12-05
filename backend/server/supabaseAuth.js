@@ -9,7 +9,7 @@ export function getSupabaseConfig(env = process.env) {
     env.SUPABASE_ANON_KEY ||
     ''
   ).trim();
-  const serviceRoleKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const serviceRoleKey = (env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (!supabaseUrl || !anonKey) {
     throw new Error('Supabase URL or Anon Key is not configured on the server.');
   }
@@ -38,6 +38,18 @@ export async function verifySupabaseAccessToken(accessToken, env = process.env) 
   return user;
 }
 
+export function serviceHeaders(env = process.env) {
+  const { serviceRoleKey } = getSupabaseConfig(env);
+  if (!serviceRoleKey) {
+    throw new Error('Supabase service key is not configured on the server.');
+  }
+  return {
+    apikey: serviceRoleKey,
+    Authorization: `Bearer ${serviceRoleKey}`,
+    'Content-Type': 'application/json',
+  };
+}
+
 export async function getProfileRole(userId, token, env = process.env) {
   if (!userId) return 'student';
   const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
@@ -47,10 +59,9 @@ export async function getProfileRole(userId, token, env = process.env) {
     url.searchParams.set('id', `eq.${userId}`);
     url.searchParams.set('limit', '1');
     const res = await fetch(url.toString(), {
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${serviceRoleKey || token}`,
-      },
+      headers: serviceRoleKey
+        ? serviceHeaders(env)
+        : { apikey: anonKey, Authorization: `Bearer ${token}` },
     });
     if (res.ok) {
       const rows = await res.json();

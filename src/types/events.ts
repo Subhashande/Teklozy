@@ -86,6 +86,8 @@ export interface TeklozyEvent {
   announcements: EventAnnouncement[];
 }
 
+export type TeamMember = TeamMemberInput;
+
 export interface TeamMemberInput {
   name: string;
   email: string;
@@ -121,20 +123,12 @@ export interface EventRegistration {
   motivation: string;
   status: ParticipantRegistrationStatus;
   challengeTitle?: string;
+  track?: string;
   paymentAmount?: number;
   paymentStatus?: 'Pending' | 'Paid' | 'Failed';
   orderId?: string;
   paymentTransactionId?: string;
-  teamMembersDetailed?: {
-    fullName: string;
-    email: string;
-    phone: string;
-    college: string;
-    department?: string;
-    yearOfStudy?: string;
-    githubUrl?: string;
-    linkedinUrl?: string;
-  }[];
+  teamMembersDetailed?: TeamMemberInput[];
   submissionUrl?: string;
   createdAt: string;
   updatedAt: string;

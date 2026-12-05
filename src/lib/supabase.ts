@@ -304,11 +304,9 @@ export async function getUserRole(userId: string, accessToken: string): Promise<
       if (rows[0]?.role) return rows[0].role;
     }
   } catch {
-    // fallback to user metadata role
+    // Profile lookup failure is fail-closed.
   }
-  const session = getSession();
-  const metaRole = session?.user?.user_metadata?.role as UserRole | undefined;
-  return metaRole || 'student';
+  return 'student';
 }
 
 export async function updatePassword(newPassword: string) {

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getSupabaseConfig } from './supabaseAuth.js';
+import { getSupabaseConfig, serviceHeaders } from './supabaseAuth.js';
 
 export function verifyRazorpayWebhookSignature({ rawBody, signature, env = process.env }) {
   const secret = (env.RAZORPAY_WEBHOOK_SECRET || '').trim();
@@ -13,6 +13,9 @@ export function verifyRazorpayWebhookSignature({ rawBody, signature, env = proce
 }
 
 export async function handleRazorpayWebhook({ rawBody, signature, env = process.env }) {
+  if (!(env.RAZORPAY_WEBHOOK_SECRET || '').trim()) {
+    return { statusCode: 503, body: { ok: false, error: 'Webhook verification is temporarily unavailable.' } };
+  }
   if (!verifyRazorpayWebhookSignature({ rawBody, signature, env })) {
     return { statusCode: 400, body: { ok: false, error: 'Invalid webhook signature.' } };
   }
@@ -39,28 +42,28 @@ export async function handleRazorpayWebhook({ rawBody, signature, env = process.
     return { statusCode: 500, body: { ok: false, error: 'Service role key not configured.' } };
   }
 
-  const notes = payment?.notes || order?.notes || {};
-  const ledgerRow = {
-    razorpay_payment_id: paymentId,
-    razorpay_order_id: orderId,
-    user_id: notes.user_id || null,
-    event_id: notes.event_id || 'teklozy-hackathon-2026',
-    amount_paise: Number(payment?.amount || order?.amount || 0),
-    currency: String(payment?.currency || order?.currency || 'INR'),
-    status: String(payment?.status || eventType || 'unknown'),
-    webhook_event: eventType,
-    raw_payload: eventPayload,
+  const notes = order?.notes || {};
+  const eventId = String(notes.event_id || '').trim();
+  const userId = String(notes.user_id || '').trim();
+  if (eventId !== 'teklozy-hackathon-2026') {
+    return { statusCode: 200, body: { ok: true, ignored: true } };
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+    return { statusCode: 200, body: { ok: true, ignored: true } };
+  }
+  const paymentRecord = {
+    payment_id: paymentId,
+    order_id: orderId,
+    user_id: userId,
+    amount: Number(payment?.amount || order?.amount || 0),
+    status: String(payment?.status || (eventType.includes('failed') ? 'failed' : 'authorized') || 'unknown'),
+    event: eventType,
   };
 
-  const res = await fetch(`${supabaseUrl}/rest/v1/hackathon_payment_ledger`, {
+  const res = await fetch(`${supabaseUrl}/rest/v1/rpc/record_hackathon_payment`, {
     method: 'POST',
-    headers: {
-      apikey: anonKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
-      'Content-Type': 'application/json',
-      Prefer: 'resolution=merge-duplicates',
-    },
-    body: JSON.stringify(ledgerRow),
+    headers: serviceHeaders(env),
+    body: JSON.stringify({ p: paymentRecord }),
   });
 
   if (!res.ok) {
