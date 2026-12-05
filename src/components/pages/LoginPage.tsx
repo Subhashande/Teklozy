@@ -12,31 +12,44 @@ import {
   Target,
   Box,
   Briefcase,
+  User,
+  Phone,
+  Sparkles,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import logoPng from '../../assets/images/erasebg-teklozy.webp';
 import loginSideImg from '../../assets/images/loginsideimg2.webp';
-import { completeOAuthCallback, getUserRole, requestPasswordReset, signIn, signInWithOAuth, signOut, updatePassword } from '../../lib/supabase';
+import { completeOAuthCallback, getUserRole, requestPasswordReset, signIn, signInWithOAuth, signOut, signUp, updatePassword } from '../../lib/supabase';
 
 export type UserRole = 'student' | 'teacher' | 'management';
 
 interface LoginPageProps {
   onNavigateHome: () => void;
   onOpenContact?: () => void;
+  onAuthSuccess?: () => void;
   initialRole?: UserRole;
+  initialMode?: 'login' | 'signup';
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({
   onNavigateHome,
   onOpenContact,
+  onAuthSuccess,
   initialRole = 'student',
+  initialMode = 'login',
 }) => {
   const [role, setRole] = useState<UserRole>(initialRole);
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>(initialMode);
 
   // Form Fields
+  const [fullName, setFullName] = useState('');
+  const [college, setCollege] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
   // Submission / Loading states
@@ -55,6 +68,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       if (completed && !recoveryLink) {
         setSuccessMessage('You have signed in with your connected identity provider.');
         setIsSuccess(true);
+        window.setTimeout(() => {
+          if (onAuthSuccess) onAuthSuccess();
+          else onNavigateHome();
+        }, 1100);
       }
     }).catch((error) => {
       setAuthError(error instanceof Error ? error.message : 'Could not complete social sign-in.');
@@ -93,7 +110,41 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         setSuccessMessage('Your password has been updated. You can now log in with your new password.');
         return;
       }
-      {
+
+      if (authMode === 'signup') {
+        if (!fullName.trim()) {
+          throw new Error('Please enter your full name to create an account.');
+        }
+        if (password !== confirmPassword) {
+          throw new Error('Passwords do not match. Please re-enter your password.');
+        }
+        const { needsEmailConfirmation } = await signUp({
+          fullName,
+          email,
+          password,
+          role: 'student',
+          college,
+          phone,
+          remember: rememberMe,
+        });
+        if (!needsEmailConfirmation) {
+          await signOut();
+        }
+        setPassword('');
+        setConfirmPassword('');
+        setShowPassword(false);
+        setShowConfirmPassword(false);
+        setAuthMode('login');
+        if (typeof window !== 'undefined') {
+          window.location.hash = '#login';
+        }
+        setSuccessMessage(
+          needsEmailConfirmation
+            ? 'Account created! Please verify your email, then sign in below.'
+            : 'Account created successfully! Please sign in with your email and password.'
+        );
+        return;
+      } else {
         const session = await signIn(email, password, rememberMe);
         const actualRole = await getUserRole(session.user.id, session.access_token);
         if (actualRole !== role) {
@@ -103,10 +154,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         setIsSuccess(true);
         setSuccessMessage(`Signed in successfully to your ${roleDetails.title}.`);
       }
+
       try {
         confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 }, colors: ['#0088E0', '#00D2FF', '#10B981', '#6366F1'] });
       } catch { /* Optional success animation. */ }
-      window.setTimeout(onNavigateHome, 1600);
+      window.setTimeout(() => {
+        if (onAuthSuccess) onAuthSuccess();
+        else onNavigateHome();
+      }, 1300);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Authentication failed. Please try again.');
     } finally {
@@ -215,60 +270,88 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
           {/* Form Content Area (Scrolls naturally on mouse wheel without sticking) */}
           <div className="w-full max-w-[420px] mx-auto m-auto py-2 flex flex-col justify-center shrink-0">
-            {/* Login-only access */}
-            {/* 2. Welcome Title */}
+            {/* 2. Welcome Title + Login / Sign Up Mode Switcher */}
             <div className="text-center mb-2.5">
+              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 border border-slate-200 mb-2">
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('login'); setAuthError(''); }}
+                  className={`px-4 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    authMode === 'login'
+                      ? 'bg-[#10233F] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Log In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('signup'); setAuthError(''); }}
+                  className={`px-4 py-1 rounded-full text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1 ${
+                    authMode === 'signup'
+                      ? 'bg-[#0088E0] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Sparkles className="w-3 h-3" />
+                  Sign Up
+                </button>
+              </div>
               <h1 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight leading-tight">
-                Welcome Back
+                {authMode === 'signup' ? 'Create Your Account' : 'Welcome Back'}
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
-                Enter your email and password to access your account.
+                {authMode === 'signup'
+                  ? 'Sign up to get your Teklozy ID, register for hackathons, and access your pass.'
+                  : 'Enter your email and password to access your account.'}
               </p>
             </div>
 
-            {/* 3. 3-Way Role Selector: Student / Mentor / Management */}
-            <div className="mb-2.5">
-              <div className="grid grid-cols-3 gap-1 p-1 bg-slate-50 rounded-xl border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setRole('student')}
-                  className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    role === 'student'
-                      ? 'bg-white text-[#0088E0] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                  <span>Student</span>
-                </button>
+            {/* 3. 3-Way Role Selector (Log In only; public sign-up is strictly Student) */}
+            {authMode === 'login' && !isRecoveryMode && (
+              <div className="mb-2.5">
+                <div className="grid grid-cols-3 gap-1 p-1 bg-slate-50 rounded-xl border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setRole('student')}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      role === 'student'
+                        ? 'bg-white text-[#0088E0] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                    <span>Student</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setRole('teacher')}
-                  className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    role === 'teacher'
-                      ? 'bg-white text-emerald-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                  <span>Mentor</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setRole('teacher')}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      role === 'teacher'
+                        ? 'bg-white text-emerald-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                    <span>Mentor</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setRole('management')}
-                  className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    role === 'management'
-                      ? 'bg-white text-indigo-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Building2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Management</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setRole('management')}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      role === 'management'
+                        ? 'bg-white text-indigo-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Building2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Management</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {isSuccess ? (
               <div className="py-8 flex flex-col items-center justify-center text-center space-y-3">
@@ -276,15 +359,73 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
                 <h3 className="font-display font-bold text-xl text-slate-900">
-                  {successMessage.startsWith('If an account') || successMessage.includes('verify your email') ? 'Check your email' : isRecoveryMode || successMessage.includes('password has been updated') ? 'Password updated' : 'Login successful'}
+                  {successMessage.startsWith('If an account') || successMessage.includes('verify your email') ? 'Check your email' : isRecoveryMode || successMessage.includes('password has been updated') ? 'Password updated' : authMode === 'signup' ? 'Account created' : 'Login successful'}
                 </h3>
                 <p className="text-xs text-slate-600">{successMessage || `Welcome to ${roleDetails.title}.`}</p>
               </div>
             ) : (
               <>
                 {authError && <div role="alert" className="mb-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{authError}</div>}
+                {successMessage && (
+                  <div role="status" className="mb-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+                    {successMessage}
+                  </div>
+                )}
                 {/* 4. Credentials Form */}
                 <form onSubmit={handleSubmit} className="space-y-2">
+                  {authMode === 'signup' && !isRecoveryMode && (
+                    <>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-0.5">
+                          Full Name
+                        </label>
+                        <div className="relative">
+                          <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                          <input
+                            type="text"
+                            required
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            placeholder="Enter your full name"
+                            className="w-full pl-9 pr-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#0088E0] focus:ring-1 focus:ring-[#0088E0]/20"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-0.5">
+                            College / Institution
+                          </label>
+                          <div className="relative">
+                            <GraduationCap className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                            <input
+                              type="text"
+                              value={college}
+                              onChange={(e) => setCollege(e.target.value)}
+                              placeholder="Your college name"
+                              className="w-full pl-9 pr-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#0088E0] focus:ring-1 focus:ring-[#0088E0]/20"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-0.5">
+                            Phone Number
+                          </label>
+                          <div className="relative">
+                            <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                            <input
+                              type="tel"
+                              value={phone}
+                              onChange={(e) => setPhone(e.target.value)}
+                              placeholder="10-digit mobile"
+                              className="w-full pl-9 pr-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#0088E0] focus:ring-1 focus:ring-[#0088E0]/20"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-0.5">
@@ -319,7 +460,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       )}
                     </div>
                     <div className="relative">
-                      <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                      <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type={showPassword ? 'text' : 'password'}
                         required
@@ -327,34 +468,71 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={isRecoveryMode ? 'Enter your new password' : '••••••••••••'}
-                        className="w-full pl-9 pr-9 py-1.5 sm:py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#0088E0] focus:ring-1 focus:ring-[#0088E0]/20"
+                        className="w-full pl-9 pr-10 py-1.5 sm:py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#0088E0] focus:ring-1 focus:ring-[#0088E0]/20"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
                         aria-label="Toggle password visibility"
                       >
-                        {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
                   </div>
 
-                  {(
-                    <div className="flex items-center py-0.5">
-                      <input
-                        type="checkbox"
-                        id="loginRememberMe"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="w-3.5 h-3.5 text-[#0088E0] rounded border-slate-300 focus:ring-[#0088E0]/25 cursor-pointer"
-                      />
-                      <label
-                        htmlFor="loginRememberMe"
-                        className="ml-2 text-xs text-slate-600 cursor-pointer select-none"
-                      >
-                        Remember me
+                  {authMode === 'signup' && !isRecoveryMode && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-0.5">
+                        Confirm Password
                       </label>
+                      <div className="relative">
+                        <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          required
+                          minLength={8}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-enter password"
+                          className="w-full pl-9 pr-10 py-1.5 sm:py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#0088E0] focus:ring-1 focus:ring-[#0088E0]/20"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                          aria-label="Toggle confirm password visibility"
+                        >
+                          {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {(
+                    <div className="flex items-center justify-between py-0.5">
+                      <div className="flex items-center">
+                        <input
+                          type="checkbox"
+                          id="loginRememberMe"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="w-3.5 h-3.5 text-[#0088E0] rounded border-slate-300 focus:ring-[#0088E0]/25 cursor-pointer"
+                        />
+                        <label
+                          htmlFor="loginRememberMe"
+                          className="ml-2 text-xs text-slate-600 cursor-pointer select-none"
+                        >
+                          Remember me
+                        </label>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError(''); }}
+                        className="text-[11px] font-bold text-[#0088E0] hover:underline cursor-pointer"
+                      >
+                        {authMode === 'login' ? 'New here? Sign up' : 'Have an account? Log in'}
+                      </button>
                     </div>
                   )}
 
@@ -364,16 +542,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     disabled={isLoading}
                     className="w-full py-2.5 px-4 rounded-xl bg-[#0088E0] hover:bg-[#0077CC] text-white font-bold text-xs sm:text-sm transition-all shadow-sm hover:scale-[1.01] active:scale-[0.99] cursor-pointer disabled:opacity-60"
                   >
-                    {isLoading ? 'Authenticating...' : 'Log In'}
+                    {isLoading
+                      ? (authMode === 'signup' ? 'Creating Account...' : 'Authenticating...')
+                      : (authMode === 'signup' ? 'Create Account' : 'Log In')}
                   </button>
                 </form>
 
                 {/* 5. Divider */}
-                <div className="relative my-2 flex items-center justify-center">
-                  <div className="border-t border-slate-200 w-full" />
-                  <span className="bg-white px-3 text-[10px] font-semibold text-slate-400 uppercase tracking-wider relative">
+                <div className="my-2.5 flex items-center gap-3">
+                  <div className="border-t border-slate-200 flex-1" />
+                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider whitespace-nowrap">
                     Or login with
                   </span>
+                  <div className="border-t border-slate-200 flex-1" />
                 </div>
 
                 {/* 6. Social Sign In Buttons (Google, GitHub / Campus SSO) */}

@@ -53,11 +53,14 @@ export function useTeklozyJourney(enabled: boolean = true) {
   // Programmatically scroll smoothly to any level row
   const scrollToLevel = useCallback((id: number) => {
     const targetEl = document.getElementById(`level-row-${id}`);
-    if (targetEl && lenisRef.current) {
+    if (!targetEl) return;
+    if (lenisRef.current) {
       lenisRef.current.scrollTo(targetEl, {
         offset: -80,
         duration: 1.2,
       });
+    } else {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, []);
 

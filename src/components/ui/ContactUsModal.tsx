@@ -8,6 +8,7 @@ import {
   Loader2,
   Clock,
   ShieldCheck,
+  ChevronDown,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import logoPng from '../../assets/images/erasebg-teklozy.webp';
@@ -155,7 +156,7 @@ export const ContactUsModal: React.FC<ContactUsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 md:p-6 overflow-y-auto"
+      className="fixed inset-0 z-[120] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 md:p-6 overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
@@ -308,8 +309,27 @@ export const ContactUsModal: React.FC<ContactUsModalProps> = ({
                   >
                     I’m contacting you about <span className="text-red-500">*</span>
                   </label>
-                  <div className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700">
-                    College Partnership
+                  <div className="relative">
+                    <select
+                      id="contact-topic"
+                      required
+                      value={formData.topic}
+                      onChange={(e) => handleChange('topic', e.target.value)}
+                      disabled={isSubmitting}
+                      className={`w-full appearance-none px-3.5 py-2.5 pr-10 rounded-xl border bg-white text-sm font-medium text-slate-800 transition-all focus:outline-none cursor-pointer ${
+                        errors.topic
+                          ? 'border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100 bg-red-50/20'
+                          : 'border-slate-200 focus:border-[#0088E0] focus:ring-2 focus:ring-[#0088E0]/15'
+                      }`}
+                    >
+                      <option value="College Partnership">College Partnership</option>
+                      <option value="Hackathon & Events Inquiry">Hackathon &amp; Events Inquiry</option>
+                      <option value="Student Clubs & Chapters">Student Clubs &amp; Chapters</option>
+                      <option value="Internship & Hiring Opportunities">Internship &amp; Hiring Opportunities</option>
+                      <option value="Sponsorship & Collaboration">Sponsorship &amp; Collaboration</option>
+                      <option value="General Support">General Support</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
                   </div>
                   {errors.topic && (
                     <p className="flex items-center gap-1 text-xs text-red-500 font-medium mt-1">
@@ -374,35 +394,35 @@ export const ContactUsModal: React.FC<ContactUsModalProps> = ({
           </div>
 
           {/* Right Column: Compact Contact Information Panel (5 cols on desktop) */}
-          <div className="md:col-span-5 bg-slate-50/80 p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="md:col-span-5 bg-slate-50/80 p-6 sm:p-8 flex flex-col justify-between gap-6 border-t md:border-t-0 border-slate-100">
             <div className="space-y-5">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#0088E0] block mb-1">
                   Direct Inquiries
                 </span>
-                <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
+                <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 leading-snug">
                   Official Communication
                 </h3>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
                   Prefer to reach out via email directly? Write to our verified inbox.
                 </p>
               </div>
 
               {/* Verified Official Email Card */}
               <a
-                href="mailto:contact@teklozy.com"
-                className="group block p-4 rounded-2xl bg-white border border-slate-200 hover:border-[#0088E0] transition-all hover:shadow-sm"
+                href="mailto:teklozy@gmail.com"
+                className="group block p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-[#0088E0] transition-all hover:shadow-sm"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-[#0088E0]/10 text-[#0088E0] flex items-center justify-center shrink-0 group-hover:bg-[#0088E0] group-hover:text-white transition-colors">
                     <Mail className="w-5 h-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                       Official Email
                     </div>
                     <div className="text-sm font-bold text-slate-800 truncate group-hover:text-[#0088E0] transition-colors">
-                      contact@teklozy.com
+                      teklozy@gmail.com
                     </div>
                   </div>
                 </div>
@@ -410,15 +430,15 @@ export const ContactUsModal: React.FC<ContactUsModalProps> = ({
 
               {/* Social Channels: Instagram & LinkedIn */}
               <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">
-                  Follow & Connect
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2.5">
+                  Follow &amp; Connect
                 </span>
                 <div className="grid grid-cols-2 gap-2.5">
                   <a
-                    href="https://linkedin.com/company/teklozy"
+                    href="https://www.linkedin.com/company/teklozyofficial/home/"
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#0088E0] hover:text-[#0088E0] text-slate-700 text-xs font-semibold transition-all shadow-2xs group"
+                    className="flex items-center justify-center gap-2.5 px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#0088E0] hover:text-[#0088E0] text-slate-700 text-xs font-semibold transition-all shadow-2xs group"
                   >
                     <div className="w-7 h-7 rounded-lg bg-[#0088E0]/10 text-[#0088E0] flex items-center justify-center shrink-0 group-hover:bg-[#0088E0] group-hover:text-white transition-colors">
                       <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
@@ -432,7 +452,7 @@ export const ContactUsModal: React.FC<ContactUsModalProps> = ({
                     href="https://instagram.com/teklozy"
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 hover:border-pink-500 hover:text-pink-600 text-slate-700 text-xs font-semibold transition-all shadow-2xs group"
+                    className="flex items-center justify-center gap-2.5 px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-pink-500 hover:text-pink-600 text-slate-700 text-xs font-semibold transition-all shadow-2xs group"
                   >
                     <div className="w-7 h-7 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center shrink-0 group-hover:bg-pink-600 group-hover:text-white transition-colors">
                       <svg
@@ -452,14 +472,14 @@ export const ContactUsModal: React.FC<ContactUsModalProps> = ({
               </div>
 
               {/* Fast Response & Privacy Badges */}
-              <div className="space-y-2.5 pt-0.5">
-                <div className="flex items-start gap-2.5 text-xs text-slate-600">
+              <div className="space-y-3 pt-1">
+                <div className="flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
                   <Clock className="w-4 h-4 text-[#0088E0] shrink-0 mt-0.5" />
                   <div>
                     <span className="font-semibold text-slate-800">Prompt Attention:</span> We typically respond within 24 business hours.
                   </div>
                 </div>
-                <div className="flex items-start gap-2.5 text-xs text-slate-600">
+                <div className="flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-semibold text-slate-800">Strictly Confidential:</span> Inquiries go directly to verified Teklozy coordinators.
@@ -469,7 +489,7 @@ export const ContactUsModal: React.FC<ContactUsModalProps> = ({
             </div>
 
             {/* Bottom Footer Note */}
-            <div className="pt-4 border-t border-slate-200/70 text-[11px] text-slate-400">
+            <div className="pt-4 border-t border-slate-200/80 text-[11px] font-medium text-slate-400">
               Teklozy • Empowering future-ready engineering careers.
             </div>
           </div>

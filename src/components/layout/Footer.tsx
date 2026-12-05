@@ -11,6 +11,7 @@ interface FooterProps {
   onNavigateHome?: () => void;
   onOpenOpportunities?: () => void;
   onOpenEvents?: () => void;
+  onOpenClubs?: () => void;
   brandName?: string;
 }
 
@@ -31,6 +32,7 @@ export const Footer: React.FC<FooterProps> = ({
   onNavigateHome,
   onOpenOpportunities,
   onOpenEvents,
+  onOpenClubs,
   brandName = 'Teklozy',
 }) => {
   const handleScrollTop = (e: React.MouseEvent) => {
@@ -46,7 +48,7 @@ export const Footer: React.FC<FooterProps> = ({
     if (onOpenContact) {
       onOpenContact();
     } else {
-      window.location.href = 'mailto:hello@teklozy.com';
+      window.location.href = 'mailto:teklozy@gmail.com';
     }
   };
 
@@ -70,7 +72,7 @@ export const Footer: React.FC<FooterProps> = ({
             <h3 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Your future starts with one step.</h3>
             <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-300">Build skills, gain practical experience and move forward with confidence.</p>
           </div>
-          <button type="button" onClick={onOpenLogin} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#0789D8] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-sky-950/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#159BEA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300">
+          <button type="button" onClick={() => (onOpenLogin ? onOpenLogin() : onNavigateToLevel?.(1))} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#0789D8] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-sky-950/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#159BEA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300">
             Start Your Journey <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -140,6 +142,7 @@ export const Footer: React.FC<FooterProps> = ({
               <h4 className="text-[11px] font-extrabold uppercase text-sky-300 tracking-[0.16em]">Company</h4>
               <ul className="space-y-2 sm:space-y-2.5 text-[15px] sm:text-[15px] text-slate-300 font-medium">
                 <li><button type="button" onClick={() => onOpenEvents?.()} className="hover:text-sky-300 hover:translate-x-0.5 transition-all duration-200 text-left cursor-pointer">Events & Programs</button></li>
+                <li><button type="button" onClick={() => onOpenClubs?.()} className="hover:text-sky-300 hover:translate-x-0.5 transition-all duration-200 text-left cursor-pointer">Student Clubs</button></li>
                 <li><button type="button" onClick={() => onOpenOpportunities?.()} className="hover:text-sky-300 hover:translate-x-0.5 transition-all duration-200 text-left cursor-pointer">Career Opportunities</button></li>
                 <li><button type="button" onClick={() => onOpenLogin?.()} className="hover:text-sky-300 hover:translate-x-0.5 transition-all duration-200 text-left cursor-pointer">Portal Login</button></li>
                 <li><button type="button" onClick={handleContactClick} className="hover:text-sky-300 hover:translate-x-0.5 transition-all duration-200 text-left cursor-pointer">Contact Us</button></li>
@@ -154,7 +157,7 @@ export const Footer: React.FC<FooterProps> = ({
               <ul className="space-y-2 sm:space-y-2.5 text-[15px] sm:text-[15px] text-slate-300 font-medium">
                 <li>
                   <a
-                    href="mailto:hello@teklozy.com"
+                    href="mailto:teklozy@gmail.com"
                     className="hover:text-sky-300 transition-all duration-200 inline-flex items-center gap-1.5 group"
                   >
                     <span>Email</span>
@@ -178,7 +181,7 @@ export const Footer: React.FC<FooterProps> = ({
                 </li>
                 <li>
                   <a
-                    href="https://linkedin.com/company/teklozy"
+                    href="https://www.linkedin.com/company/teklozyofficial/home/"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-sky-300 transition-all duration-200 inline-flex items-center gap-1.5 group"
