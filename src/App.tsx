@@ -389,7 +389,7 @@ export default function App() {
           activeLevelId={activeLevelId}
           onScrollToLevel={scrollToLevel}
           onOpenContact={() => setShowContactModal(true)}
-          onOpenLogin={navigateToLogin}
+          onOpenLogin={() => scrollToLevel(1)}
         />
 
         {/* 3. 10-Level Scroll River Path Journey */}
@@ -408,6 +408,7 @@ export default function App() {
           brandName="Teklozy"
           onBackToTop={scrollToTop}
           onNavigateToLevel={scrollToLevel}
+          onOpenLogin={() => scrollToLevel(1)}
           onOpenContact={() => setShowContactModal(true)}
           onOpenOpportunities={navigateToOpportunities}
           onOpenEvents={navigateToEvents}
