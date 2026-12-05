@@ -29,7 +29,7 @@ export const INITIAL_EVENTS: TeklozyEvent[] = [
     rating: 5.0,
     difficulty: 'Moderate Level',
     registrationStatus: 'Open',
-    registrationDeadline: '12 December 2026, 11:59 PM IST',
+    registrationDeadline: '15 December 2026, 11:59 PM IST',
     capacity: 250,
     currentRegistrations: 42,
     isFeatured: true,
@@ -146,7 +146,7 @@ export const INITIAL_EVENTS: TeklozyEvent[] = [
         id: 'ann-1',
         date: '15 November 2026',
         title: 'Registrations officially opened for Teklozy Hackathon 2026',
-        content: 'Applications are now open for all student cohorts. Form your teams or sign up individually before the 12 December deadline.',
+        content: 'Applications are now open for all student cohorts. Form your teams or sign up individually before the 15 December deadline.',
         isImportant: true,
       },
       {

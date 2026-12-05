@@ -48,7 +48,7 @@ function createClubPayload(clubId, clubName) {
     hackathonExperience: '2 Hackathons',
     resumeFileName: 'aarav_resume.pdf',
     resumeFileSize: 102400,
-    resumeStoragePath: 'club-resumes/dev-club/aarav_resume.pdf',
+    resumeStoragePath: 'applicants/verified-uid/aarav_resume.pdf',
     hoursPerWeek: '4-6 hours',
     preferredDays: ['Saturday'],
     workModePreference: 'Hybrid',
@@ -139,7 +139,7 @@ describe('Teklozy Clubs Registration → Supabase → Google Sheets Pipeline', (
         assert.equal(res.statusCode, 201);
         assert.equal(res.body.ok, true);
         assert.equal(inserted[0].student_id, 'verified-uid');
-        assert.equal(inserted[0].resume_storage_path, 'club-resumes/dev-club/aarav_resume.pdf');
+        assert.equal(inserted[0].resume_storage_path, 'applicants/verified-uid/aarav_resume.pdf');
         assert.equal(res.body.sheetsSync.synced, true);
         assert.equal(res.body.sheetsSync.worksheet, expectedWorksheet);
         assert.ok(appendedUrls[0].includes(expectedWorksheet), `Expected worksheet "${expectedWorksheet}" in URL`);
@@ -269,7 +269,10 @@ describe('Teklozy Clubs Registration → Supabase → Google Sheets Pipeline', (
     globalThis.fetch = async (url, opts = {}) => {
       const u = String(url);
       if (u.includes('/auth/v1/user')) {
-        return new Response(JSON.stringify({ id: 'uid-1', email: 'aarav@example.com' }), { status: 200 });
+        return new Response(JSON.stringify({ id: 'verified-uid', email: 'aarav@example.com' }), { status: 200 });
+      }
+      if (u.includes('/rest/v1/profiles')) {
+        return new Response(JSON.stringify([{ role: 'management' }]), { status: 200 });
       }
       if (u.includes('/rest/v1/club_applications') && (!opts.method || opts.method === 'GET')) {
         if (u.includes('sheets_synced=eq.false')) {

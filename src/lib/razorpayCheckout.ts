@@ -5,8 +5,8 @@ export interface RazorpaySuccessResponse {
 }
 
 interface RazorpayCheckoutParams {
-  amountPaise: number;
-  currency?: string;
+  teamSize: number;
+  accessToken: string;
   receipt?: string;
   name?: string;
   description?: string;
@@ -15,7 +15,6 @@ interface RazorpayCheckoutParams {
     email?: string;
     contact?: string;
   };
-  notes?: Record<string, string>;
 }
 
 interface RazorpayInstance {
@@ -65,9 +64,8 @@ export async function openRazorpayCheckout(params: RazorpayCheckoutParams): Prom
   if (!keyId) {
     throw new Error('Razorpay Key ID (VITE_RAZORPAY_KEY_ID) is not configured.');
   }
-
-  if (!Number.isFinite(params.amountPaise) || params.amountPaise < 100) {
-    throw new Error('Payment amount must be at least ₹1 (100 paise).');
+  if (!params.accessToken) {
+    throw new Error('Authentication required before starting payment.');
   }
 
   await ensureRazorpayScriptLoaded();
@@ -77,12 +75,13 @@ export async function openRazorpayCheckout(params: RazorpayCheckoutParams): Prom
 
   const createRes = await fetch('/api/create-order', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${params.accessToken}`,
+    },
     body: JSON.stringify({
-      amount: Math.round(params.amountPaise),
-      currency: params.currency || 'INR',
+      teamSize: params.teamSize,
       receipt: params.receipt,
-      notes: params.notes,
     }),
   });
 
@@ -93,6 +92,8 @@ export async function openRazorpayCheckout(params: RazorpayCheckoutParams): Prom
 
   return new Promise<RazorpaySuccessResponse>((resolve, reject) => {
     let settled = false;
+    let lastFailureMessage = '';
+
     const finishError = (message: string) => {
       if (settled) return;
       settled = true;
@@ -107,11 +108,13 @@ export async function openRazorpayCheckout(params: RazorpayCheckoutParams): Prom
       name: params.name || 'Teklozy Hackathon 2026',
       description: params.description || 'Squad Registration Fee',
       prefill: params.prefill,
-      notes: params.notes,
       theme: { color: '#071A30' },
       modal: {
         ondismiss: () => {
-          finishError('Payment cancelled. Complete the Razorpay checkout to confirm your registration.');
+          finishError(
+            lastFailureMessage ||
+              'Payment cancelled. Complete the Razorpay checkout to confirm your registration.'
+          );
         },
       },
       handler: async (response: RazorpaySuccessResponse) => {
@@ -146,9 +149,10 @@ export async function openRazorpayCheckout(params: RazorpayCheckoutParams): Prom
       },
     });
 
+    // Remember payment.failed without closing/rejecting early so the user can retry inside Checkout (e.g. card declined -> UPI)
     rzp.on('payment.failed', (failure) => {
-      const desc = failure?.error?.description || failure?.error?.reason || 'Payment failed. Please try again.';
-      finishError(desc);
+      lastFailureMessage =
+        failure?.error?.description || failure?.error?.reason || 'Payment failed. Please try again.';
     });
 
     rzp.open();

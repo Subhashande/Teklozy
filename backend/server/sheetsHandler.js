@@ -21,6 +21,15 @@ function getServiceAccountConfig(env = process.env) {
   return { clientEmail, privateKey };
 }
 
+export function sanitizeSheetCell(value) {
+  if (value === undefined || value === null) return '';
+  const str = String(value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    return `'${str}`;
+  }
+  return str;
+}
+
 export async function getGoogleAccessToken(env = process.env) {
   const nowSec = Math.floor(Date.now() / 1000);
   if (cachedToken && cachedTokenExpiresAt > nowSec + 60) {
@@ -235,7 +244,7 @@ export async function appendGoogleSheetRow(spreadsheetId, rowValues, tabName = '
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        values: [rowValues.map((v) => (v === undefined || v === null ? '' : String(v)))],
+        values: [rowValues.map((v) => sanitizeSheetCell(v))],
       }),
     }
   );

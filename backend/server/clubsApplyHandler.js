@@ -1,4 +1,9 @@
-import { verifySupabaseAccessToken } from './hackathonRegisterHandler.js';
+import {
+  generateRandomCode,
+  getProfileRole,
+  getSupabaseConfig,
+  verifySupabaseAccessToken,
+} from './supabaseAuth.js';
 import {
   CLUB_WORKSHEET_MAP,
   resolveClubWorksheetName,
@@ -6,24 +11,12 @@ import {
   updateClubApplicationSheetStatus,
 } from './sheetsHandler.js';
 
-function getSupabaseConfig(env = process.env) {
-  const supabaseUrl = (env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/, '');
-  const anonKey = (env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
-  const serviceRoleKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  if (!supabaseUrl || !anonKey) {
-    throw new Error('Supabase URL or Anon Key is not configured on the server.');
-  }
-  return { supabaseUrl, anonKey, serviceRoleKey };
-}
-
 function generateClubApplicationId() {
-  const randomDigits = Math.floor(10000 + Math.random() * 90000);
-  return `TK-CLB-2026-${randomDigits}`;
+  return `TK-CLB-2026-${generateRandomCode(8)}`;
 }
 
 function generateMembershipId() {
-  const randomDigits = Math.floor(10000 + Math.random() * 90000);
-  return `TK-MBR-2026-${randomDigits}`;
+  return `TK-MBR-2026-${generateRandomCode(8)}`;
 }
 
 function validateClubApplicationPayload(body) {
@@ -59,31 +52,8 @@ function validateClubApplicationPayload(body) {
 }
 
 async function isAdminOrReviewer(user, token, env = process.env) {
-  const metaRole = String(user?.user_metadata?.role || '').toLowerCase();
-  if (metaRole === 'management' || metaRole === 'teacher' || metaRole === 'admin') {
-    return true;
-  }
-  const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
-  try {
-    const url = new URL(`${supabaseUrl}/rest/v1/profiles`);
-    url.searchParams.set('select', 'role');
-    url.searchParams.set('id', `eq.${user.id}`);
-    url.searchParams.set('limit', '1');
-    const res = await fetch(url.toString(), {
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${serviceRoleKey || token}`,
-      },
-    });
-    if (res.ok) {
-      const rows = await res.json();
-      const role = String(rows?.[0]?.role || '').toLowerCase();
-      return role === 'management' || role === 'teacher' || role === 'admin';
-    }
-  } catch {
-    // ignore
-  }
-  return false;
+  const role = await getProfileRole(user?.id, token, env);
+  return role === 'management' || role === 'teacher' || role === 'admin';
 }
 
 function mapDbRowToClubApplication(r) {
@@ -160,7 +130,14 @@ export async function handleClubApplicationSubmit({ body, authHeader, env = proc
 
   const clubId = String(body.clubId).trim();
   const worksheetName = resolveClubWorksheetName(clubId);
-  const email = String(body.email).trim().toLowerCase();
+  const email = String(verifiedUser.email || body.email).trim().toLowerCase();
+  const resumePath = body.resumeStoragePath ? String(body.resumeStoragePath).trim() : null;
+  if (resumePath && !resumePath.startsWith(`applicants/${verifiedUser.id}/`)) {
+    return {
+      statusCode: 400,
+      body: { ok: false, error: 'Invalid resume storage path. Resumes must be uploaded under your own account folder.' },
+    };
+  }
 
   const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
   const dbToken = serviceRoleKey || token;
@@ -352,7 +329,14 @@ export async function handleClubApplicationStatusUpdate({ body, authHeader, env 
     patchBody.membership_issued_at = now;
   }
 
-  const patchRes = await fetch(`${supabaseUrl}/rest/v1/club_applications?id=eq.${encodeURIComponent(applicationId)}`, {
+  const expectedStatus = body?.expectedStatus ? String(body.expectedStatus).trim() : '';
+  const patchUrl = new URL(`${supabaseUrl}/rest/v1/club_applications`);
+  patchUrl.searchParams.set('id', `eq.${applicationId}`);
+  if (expectedStatus) {
+    patchUrl.searchParams.set('status', `eq.${expectedStatus}`);
+  }
+
+  const patchRes = await fetch(patchUrl.toString(), {
     method: 'PATCH',
     headers: { ...dbHeaders, Prefer: 'return=representation' },
     body: JSON.stringify(patchBody),
@@ -365,6 +349,12 @@ export async function handleClubApplicationStatusUpdate({ body, authHeader, env 
 
   const updatedRows = await patchRes.json();
   if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+    if (expectedStatus) {
+      return {
+        statusCode: 409,
+        body: { ok: false, error: 'This application was updated by another reviewer. Please refresh and try again.' },
+      };
+    }
     return { statusCode: 404, body: { ok: false, error: 'Application not found.' } };
   }
 
@@ -382,15 +372,68 @@ export async function handleClubApplicationStatusUpdate({ body, authHeader, env 
   };
 }
 
+export async function handleWithdrawClubApplication({ body, authHeader, env = process.env }) {
+  const token = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) {
+    return { statusCode: 401, body: { ok: false, error: 'Authentication required.' } };
+  }
+  const verifiedUser = await verifySupabaseAccessToken(token, env);
+  if (!verifiedUser) {
+    return { statusCode: 401, body: { ok: false, error: 'Invalid or expired access token.' } };
+  }
+
+  const applicationId = String(body?.applicationId || '').trim();
+  if (!applicationId) {
+    return { statusCode: 400, body: { ok: false, error: 'applicationId is required.' } };
+  }
+
+  const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
+  const dbToken = serviceRoleKey || token;
+  const dbHeaders = {
+    apikey: anonKey,
+    Authorization: `Bearer ${dbToken}`,
+    'Content-Type': 'application/json',
+  };
+
+  const now = new Date().toISOString();
+  const patchRes = await fetch(
+    `${supabaseUrl}/rest/v1/club_applications?id=eq.${encodeURIComponent(applicationId)}&student_id=eq.${encodeURIComponent(verifiedUser.id)}`,
+    {
+      method: 'PATCH',
+      headers: { ...dbHeaders, Prefer: 'return=representation' },
+      body: JSON.stringify({ status: 'Withdrawn', updated_at: now }),
+    }
+  );
+
+  if (!patchRes.ok) {
+    return { statusCode: patchRes.status, body: { ok: false, error: 'Failed to withdraw application.' } };
+  }
+  const rows = await patchRes.json();
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return { statusCode: 404, body: { ok: false, error: 'Application not found for your account.' } };
+  }
+
+  const updatedApp = mapDbRowToClubApplication(rows[0]);
+  try {
+    await updateClubApplicationSheetStatus(updatedApp, env);
+  } catch {
+    // Non-destructive if Sheets fails
+  }
+
+  return { statusCode: 200, body: { ok: true, application: updatedApp } };
+}
+
 export async function handleRetryClubSheetsSync({ authHeader, env = process.env }) {
   const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
   const token = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
-  if (!serviceRoleKey && !token) {
+  if (!token) {
     return { statusCode: 401, body: { ok: false, error: 'Authentication required.' } };
   }
-  if (!serviceRoleKey && token) {
-    const user = await verifySupabaseAccessToken(token, env);
-    if (!user) return { statusCode: 401, body: { ok: false, error: 'Invalid or expired token.' } };
+  const user = await verifySupabaseAccessToken(token, env);
+  if (!user) return { statusCode: 401, body: { ok: false, error: 'Invalid or expired token.' } };
+  const role = await getProfileRole(user.id, token, env);
+  if (role !== 'management' && role !== 'admin') {
+    return { statusCode: 403, body: { ok: false, error: 'Management permissions are required to trigger Sheets backfill.' } };
   }
   if (!env.GOOGLE_CLUBS_SHEET_ID) {
     return { statusCode: 400, body: { ok: false, error: 'GOOGLE_CLUBS_SHEET_ID is not configured.' } };

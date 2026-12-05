@@ -1,42 +1,16 @@
-import { verifyCashfreeOrder } from './cashfreeHandler.js';
-import { verifyRazorpaySignature } from './razorpayHandler.js';
+import { verifyRazorpayOrderAndPayment } from './razorpayHandler.js';
+import {
+  generateRandomCode,
+  getProfileRole,
+  getSupabaseConfig,
+  verifySupabaseAccessToken,
+} from './supabaseAuth.js';
 import { syncHackathonRegistrationToSheet } from './sheetsHandler.js';
 
-function getSupabaseConfig(env = process.env) {
-  const supabaseUrl = (env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/, '');
-  const anonKey = (env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
-  const serviceRoleKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  if (!supabaseUrl || !anonKey) {
-    throw new Error('Supabase URL or Anon Key is not configured on the server.');
-  }
-  return { supabaseUrl, anonKey, serviceRoleKey };
-}
-
-export async function verifySupabaseAccessToken(accessToken, env = process.env) {
-  if (!accessToken) {
-    return null;
-  }
-  const { supabaseUrl, anonKey } = getSupabaseConfig(env);
-  const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
-    method: 'GET',
-    headers: {
-      apikey: anonKey,
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-  if (!res.ok) {
-    return null;
-  }
-  const user = await res.json();
-  if (!user?.id) {
-    return null;
-  }
-  return user;
-}
+export { verifySupabaseAccessToken };
 
 function generateRegistrationId() {
-  const randomDigits = Math.floor(10000 + Math.random() * 90000);
-  return `TK-EVT-2026-${randomDigits}`;
+  return `TK-EVT-2026-${generateRandomCode(8)}`;
 }
 
 function validateRegistrationPayload(body) {
@@ -140,13 +114,13 @@ export async function handleHackathonRegistration({ body, authHeader, env = proc
     return { statusCode: 400, body: { ok: false, error: validationErrors[0], errors: validationErrors } };
   }
 
-  const leaderEmail = String(body.email).trim().toLowerCase();
+  const leaderEmail = String(verifiedUser.email || body.email).trim().toLowerCase();
   const teamSize = Number(body.teamSize);
   const totalFee = teamSize * 150;
 
-  // 1. Duplicate registration check in Supabase
+  // 1. Duplicate registration check in Supabase (retry-safe for same Razorpay payment)
   const dupUrl = new URL(`${supabaseUrl}/rest/v1/hackathon_registrations`);
-  dupUrl.searchParams.set('select', 'id,registration_id,email,team_name,registration_status');
+  dupUrl.searchParams.set('select', '*');
   dupUrl.searchParams.set('or', `(user_id.eq.${verifiedUser.id},email.eq.${leaderEmail})`);
   dupUrl.searchParams.set('limit', '1');
 
@@ -154,12 +128,51 @@ export async function handleHackathonRegistration({ body, authHeader, env = proc
   if (dupRes.ok) {
     const existingRows = await dupRes.json();
     if (Array.isArray(existingRows) && existingRows.length > 0) {
-      const existingRegId = existingRows[0].registration_id || existingRows[0].id;
+      const existing = existingRows[0];
+      const existingRegId = existing.registration_id || existing.id;
+      const incomingPayId = String(body.razorpay_payment_id || '').trim();
+      if (incomingPayId && existing.user_id === verifiedUser.id && existing.payment_reference === incomingPayId) {
+        return {
+          statusCode: 200,
+          body: {
+            ok: true,
+            idempotent: true,
+            registration: {
+              id: existingRegId,
+              dbId: existing.id,
+              eventId: existing.event_id || 'teklozy-hackathon-2026',
+              eventTitle: existing.event_title || 'Teklozy Hackathon 2026',
+              studentId: existing.user_id,
+              fullName: existing.team_leader_name,
+              email: existing.email,
+              phone: existing.phone,
+              college: existing.college,
+              degree: body.degree || 'B.Tech / Undergraduate',
+              branch: existing.leader_department || body.branch || '',
+              currentYear: existing.leader_year || body.currentYear || '',
+              location: 'Chalapathi Institute of Engineering and Technology, Guntur',
+              participationType: 'Team',
+              teamName: existing.team_name,
+              teamSize: existing.team_size,
+              teamMembers: existing.participants || [],
+              preferredDomain: String(body.preferredDomain || ''),
+              challengeTitle: String(body.challengeTitle || ''),
+              motivation: String(body.motivation || ''),
+              paymentAmount: existing.total_fee,
+              paymentStatus: existing.payment_status,
+              paymentReference: existing.payment_reference || undefined,
+              status: existing.registration_status || 'Confirmed',
+              createdAt: existing.created_at,
+              updatedAt: existing.updated_at,
+            },
+          },
+        };
+      }
       return {
         statusCode: 409,
         body: {
           ok: false,
-          error: `You already have a hackathon registration (${existingRegId}) for team "${existingRows[0].team_name}".`,
+          error: `You already have a hackathon registration (${existingRegId}) for team "${existing.team_name}".`,
           existingRegistrationId: existingRegId,
         },
       };
@@ -171,30 +184,31 @@ export async function handleHackathonRegistration({ body, authHeader, env = proc
   let registrationStatus = 'Submitted';
   let paymentReference = body.orderId ? String(body.orderId).trim() : null;
 
-  if (body.razorpay_order_id && body.razorpay_payment_id && body.razorpay_signature) {
-    const rzpCheck = verifyRazorpaySignature({
+  const hasRazorpayServerKeys = Boolean((env.RAZORPAY_KEY_ID || '').trim() && (env.RAZORPAY_KEY_SECRET || '').trim());
+  if (hasRazorpayServerKeys) {
+    if (!body.razorpay_order_id || !body.razorpay_payment_id || !body.razorpay_signature) {
+      return {
+        statusCode: 400,
+        body: { ok: false, error: 'Verified Razorpay payment is required to complete registration.' },
+      };
+    }
+    const rzpCheck = await verifyRazorpayOrderAndPayment({
       razorpay_order_id: body.razorpay_order_id,
       razorpay_payment_id: body.razorpay_payment_id,
       razorpay_signature: body.razorpay_signature,
+      userId: verifiedUser.id,
+      teamSize,
       env,
     });
     if (!rzpCheck.valid) {
       return {
         statusCode: rzpCheck.statusCode || 400,
-        body: { ok: false, error: rzpCheck.error || 'Invalid Razorpay payment signature.' },
+        body: { ok: false, error: rzpCheck.error || 'Invalid Razorpay payment.' },
       };
     }
     paymentStatus = 'Paid';
     registrationStatus = 'Confirmed';
-    paymentReference = String(body.razorpay_payment_id).trim();
-  } else if (body.orderId && env.CASHFREE_APP_ID && env.CASHFREE_SECRET_KEY) {
-    const cfCheck = await verifyCashfreeOrder(String(body.orderId).trim());
-    if (cfCheck.isPaid) {
-      paymentStatus = 'Paid';
-      registrationStatus = 'Confirmed';
-    } else if (cfCheck.orderStatus === 'FAILED' || cfCheck.orderStatus === 'EXPIRED') {
-      paymentStatus = 'Failed';
-    }
+    paymentReference = rzpCheck.paymentId;
   }
 
   // 3. Build record & insert into public.hackathon_registrations
@@ -346,14 +360,16 @@ export async function handleHackathonRegistration({ body, authHeader, env = proc
 export async function handleRetryHackathonSheetsSync({ authHeader, env = process.env }) {
   const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
   const token = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
-  if (!serviceRoleKey && !token) {
+  if (!token) {
     return { statusCode: 401, body: { ok: false, error: 'Authentication required to sync pending registrations.' } };
   }
-  if (!serviceRoleKey && token) {
-    const user = await verifySupabaseAccessToken(token, env);
-    if (!user) {
-      return { statusCode: 401, body: { ok: false, error: 'Invalid or expired access token.' } };
-    }
+  const user = await verifySupabaseAccessToken(token, env);
+  if (!user) {
+    return { statusCode: 401, body: { ok: false, error: 'Invalid or expired access token.' } };
+  }
+  const role = await getProfileRole(user.id, token, env);
+  if (role !== 'management' && role !== 'admin') {
+    return { statusCode: 403, body: { ok: false, error: 'Management permissions are required to trigger Sheets backfill.' } };
   }
   if (!env.GOOGLE_HACKATHON_SHEET_ID) {
     return { statusCode: 400, body: { ok: false, error: 'GOOGLE_HACKATHON_SHEET_ID is not configured.' } };

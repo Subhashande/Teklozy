@@ -12,11 +12,14 @@ import {
   handleClubApplicationSubmit,
   handleClubApplicationStatusUpdate,
   handleRetryClubSheetsSync,
+  handleWithdrawClubApplication,
 } from './backend/server/clubsApplyHandler.js';
 import {
   createRazorpayOrder,
   handleVerifyRazorpayPayment,
 } from './backend/server/razorpayHandler.js';
+import { handleRazorpayWebhook } from './backend/server/razorpayWebhookHandler.js';
+import { handleManualSheetsSync } from './api/sheets/sync.js';
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -47,7 +50,8 @@ function teklozyApiMiddleware(serverEnv) {
         }
         try {
           const body = await readJsonBody(req);
-          const result = await createRazorpayOrder({ body, env: serverEnv });
+          const authHeader = req.headers.authorization || '';
+          const result = await createRazorpayOrder({ body, authHeader, env: serverEnv });
           res.statusCode = result.statusCode;
           res.end(JSON.stringify(result.body));
         } catch (error) {
@@ -195,42 +199,57 @@ function teklozyApiMiddleware(serverEnv) {
           return;
         }
         try {
-          const { type, payload } = await readJsonBody(req);
-          if (!type || !payload) {
-            res.statusCode = 400;
-            res.end(JSON.stringify({ ok: false, error: 'Missing type or payload.' }));
-            return;
-          }
-          if (type === 'hackathon') {
-            if (!serverEnv.GOOGLE_HACKATHON_SHEET_ID) {
-              res.statusCode = 200;
-              res.end(JSON.stringify({ ok: false, skipped: true, reason: 'GOOGLE_HACKATHON_SHEET_ID not set in .env' }));
-              return;
-            }
-            const result = await syncHackathonRegistrationToSheet(payload, serverEnv);
-            res.statusCode = 200;
-            res.end(JSON.stringify({ ok: true, result }));
-            return;
-          }
-          if (type === 'club') {
-            if (!serverEnv.GOOGLE_CLUBS_SHEET_ID) {
-              res.statusCode = 200;
-              res.end(JSON.stringify({ ok: false, skipped: true, reason: 'GOOGLE_CLUBS_SHEET_ID not set in .env' }));
-              return;
-            }
-            const result = await syncClubApplicationToSheet(payload, serverEnv);
-            res.statusCode = 200;
-            res.end(JSON.stringify({ ok: true, result }));
-            return;
-          }
-          res.statusCode = 400;
-          res.end(JSON.stringify({ ok: false, error: `Unknown sync type: ${type}` }));
+          const body = await readJsonBody(req);
+          const authHeader = req.headers.authorization || '';
+          const result = await handleManualSheetsSync({ body, authHeader, env: serverEnv });
+          res.statusCode = result.statusCode;
+          res.end(JSON.stringify(result.body));
         } catch (error) {
+          console.error('[Sheets Sync Dev Error]', error);
           res.statusCode = 500;
-          res.end(JSON.stringify({
-            ok: false,
-            error: error instanceof Error ? error.message : 'Sheets sync error',
-          }));
+          res.end(JSON.stringify({ ok: false, error: 'Sheets sync error' }));
+        }
+      });
+
+      server.middlewares.use('/api/clubs/withdraw', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end(JSON.stringify({ ok: false, error: 'Method not allowed' }));
+          return;
+        }
+        try {
+          const body = await readJsonBody(req);
+          const authHeader = req.headers.authorization || '';
+          const result = await handleWithdrawClubApplication({ body, authHeader, env: serverEnv });
+          res.statusCode = result.statusCode;
+          res.end(JSON.stringify(result.body));
+        } catch (error) {
+          console.error('[Club Withdraw Dev Error]', error);
+          res.statusCode = 500;
+          res.end(JSON.stringify({ ok: false, error: 'Failed to withdraw application.' }));
+        }
+      });
+
+      server.middlewares.use('/api/razorpay-webhook', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end(JSON.stringify({ ok: false, error: 'Method not allowed' }));
+          return;
+        }
+        try {
+          const chunks = [];
+          for await (const c of req) chunks.push(c);
+          const rawBody = Buffer.concat(chunks).toString('utf8');
+          const signature = req.headers['x-razorpay-signature'] || '';
+          const result = await handleRazorpayWebhook({ rawBody, signature, env: serverEnv });
+          res.statusCode = result.statusCode;
+          res.end(JSON.stringify(result.body));
+        } catch (error) {
+          console.error('[Razorpay Webhook Dev Error]', error);
+          res.statusCode = 500;
+          res.end(JSON.stringify({ ok: false, error: 'Webhook error' }));
         }
       });
     },

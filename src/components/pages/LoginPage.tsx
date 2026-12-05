@@ -122,7 +122,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           fullName,
           email,
           password,
-          role,
+          role: 'student',
           college,
           phone,
           remember: rememberMe,
@@ -307,49 +307,51 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </p>
             </div>
 
-            {/* 3. 3-Way Role Selector: Student / Mentor / Management */}
-            <div className="mb-2.5">
-              <div className="grid grid-cols-3 gap-1 p-1 bg-slate-50 rounded-xl border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setRole('student')}
-                  className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    role === 'student'
-                      ? 'bg-white text-[#0088E0] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                  <span>Student</span>
-                </button>
+            {/* 3. 3-Way Role Selector (Log In only; public sign-up is strictly Student) */}
+            {authMode === 'login' && !isRecoveryMode && (
+              <div className="mb-2.5">
+                <div className="grid grid-cols-3 gap-1 p-1 bg-slate-50 rounded-xl border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setRole('student')}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      role === 'student'
+                        ? 'bg-white text-[#0088E0] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                    <span>Student</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setRole('teacher')}
-                  className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    role === 'teacher'
-                      ? 'bg-white text-emerald-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                  <span>Mentor</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setRole('teacher')}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      role === 'teacher'
+                        ? 'bg-white text-emerald-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                    <span>Mentor</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setRole('management')}
-                  className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    role === 'management'
-                      ? 'bg-white text-indigo-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Building2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Management</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setRole('management')}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      role === 'management'
+                        ? 'bg-white text-indigo-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Building2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Management</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {isSuccess ? (
               <div className="py-8 flex flex-col items-center justify-center text-center space-y-3">

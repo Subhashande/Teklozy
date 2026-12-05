@@ -315,6 +315,36 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
   const [confirmedRegistration, setConfirmedRegistration] = useState<EventRegistration | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
+  // Auto-resume a paid-but-unregistered hackathon submission if the browser closed/dropped after Razorpay payment
+  useEffect(() => {
+    let active = true;
+    const PENDING_KEY = 'teklozy_pending_hackathon_registration_v1';
+    const resumePending = async () => {
+      if (typeof window === 'undefined') return;
+      const raw = window.localStorage.getItem(PENDING_KEY);
+      if (!raw) return;
+      try {
+        const pending = JSON.parse(raw);
+        const session = await getValidSession();
+        if (!session?.access_token || (pending.studentId && pending.studentId !== session.user.id)) return;
+        const regResult = await registerForEvent(pending);
+        window.localStorage.removeItem(PENDING_KEY);
+        if (!active) return;
+        setConfirmedPassId(regResult.id);
+        setConfirmedRegistration(regResult);
+        if (onRegisteredSuccess) onRegisteredSuccess(regResult);
+        setRegDone(true);
+        setRegOpen(true);
+      } catch {
+        // Leave pending payload intact for next retry
+      }
+    };
+    void resumePending();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [reg, setReg] = useState({
     name: '',
     email: '',
@@ -530,7 +560,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
       }));
 
       const session = await getValidSession();
-      if (isSupabaseConfigured && !session?.access_token) {
+      if (!session?.access_token) {
         throw new Error('Authentication required. Please log in with Google, GitHub, or email before paying.');
       }
 
@@ -538,8 +568,8 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
       await checkHackathonRegistrationEligibility(reg.email.trim());
 
       const paymentProof = await openRazorpayCheckout({
-        amountPaise: Math.max(100, totalFee * 100),
-        currency: 'INR',
+        teamSize: reg.teamSize,
+        accessToken: session.access_token,
         receipt: `tk_hack_${Date.now()}`,
         name: 'Teklozy Hackathon 2026',
         description: `${reg.teamName.trim()} (${reg.teamSize} members)`,
@@ -548,13 +578,9 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
           email: reg.email.trim(),
           contact: reg.phone.trim(),
         },
-        notes: {
-          team_name: reg.teamName.trim(),
-          track: reg.track,
-        },
       });
 
-      const regResult = await registerForEvent({
+      const pendingPayload = {
         eventId: 'teklozy-hackathon-2026',
         eventTitle: 'Teklozy Hackathon 2026',
         studentId: session?.user?.id,
@@ -566,7 +592,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
         branch: reg.department.trim() || 'Computer Science',
         currentYear: reg.year,
         location: 'Chalapathi Institute of Engineering and Technology, Guntur',
-        participationType: 'Team',
+        participationType: 'Team' as const,
         teamName: reg.teamName.trim(),
         teamSize: reg.teamSize,
         teamMembers: detailedMembers,
@@ -578,7 +604,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
         motivation: `Selected Challenge: ${reg.problem} (${reg.track})`,
         challengeTitle: reg.problem,
         paymentAmount: totalFee,
-        paymentStatus: 'Paid',
+        paymentStatus: 'Paid' as const,
         orderId: paymentProof.razorpay_order_id,
         paymentTransactionId: paymentProof.razorpay_payment_id,
         razorpay_order_id: paymentProof.razorpay_order_id,
@@ -587,7 +613,39 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
         termsAccepted,
         termsVersion: HACKATHON_TERMS_VERSION,
         teamMembersDetailed: detailedMembers,
-      });
+      };
+
+      const PENDING_KEY = 'teklozy_pending_hackathon_registration_v1';
+      try {
+        window.localStorage.setItem(PENDING_KEY, JSON.stringify(pendingPayload));
+      } catch {
+        // ignore storage quota
+      }
+
+      let regResult: EventRegistration | null = null;
+      let lastErr: unknown = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          regResult = await registerForEvent(pendingPayload);
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < 2) {
+            await new Promise((r) => window.setTimeout(r, 800 * (attempt + 1)));
+          }
+        }
+      }
+      if (!regResult) {
+        throw lastErr instanceof Error
+          ? lastErr
+          : new Error('Payment succeeded, but saving registration failed. Refresh the page to auto-resume.');
+      }
+
+      try {
+        window.localStorage.removeItem(PENDING_KEY);
+      } catch {
+        // ignore
+      }
 
       setConfirmedPassId(regResult.id);
       setConfirmedRegistration(regResult);
@@ -918,14 +976,14 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '20px' }}>
                 <button
                   className={`pill-button ${activeScheduleDay === 'day1' ? 'dark' : 'outline'}`}
-                  style={{ padding: '10px 20px', fontSize: '13px', color: activeScheduleDay === 'day1' ? '#fff' : '#071A30', borderColor: '#071A30' }}
+                  style={{ padding: '10px 20px', fontSize: '13px', color: activeScheduleDay === 'day1' ? '#fff' : '#071A30', background: activeScheduleDay === 'day1' ? '#071A30' : '#FFF8EF', borderColor: '#071A30' }}
                   onClick={() => setActiveScheduleDay('day1')}
                 >
                   Day 1 — Saturday, 19 Dec (09:00 AM – Midnight)
                 </button>
                 <button
                   className={`pill-button ${activeScheduleDay === 'day2' ? 'dark' : 'outline'}`}
-                  style={{ padding: '10px 20px', fontSize: '13px', color: activeScheduleDay === 'day2' ? '#fff' : '#071A30', borderColor: '#071A30' }}
+                  style={{ padding: '10px 20px', fontSize: '13px', color: activeScheduleDay === 'day2' ? '#fff' : '#071A30', background: activeScheduleDay === 'day2' ? '#071A30' : '#FFF8EF', borderColor: '#071A30' }}
                   onClick={() => setActiveScheduleDay('day2')}
                 >
                   Day 2 — Sunday, 20 Dec (Midnight – 03:00 PM)
@@ -1284,6 +1342,10 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
             Register for Hackathon <ArrowUpRight size={17} />
           </button>
           <div className="sidebar-stat">
+            <span>Registration deadline</span>
+            <b>15 December 2026</b>
+          </div>
+          <div className="sidebar-stat">
             <span>Event dates</span>
             <b>19–20 December 2026</b>
           </div>
@@ -1429,7 +1491,10 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                             <input
                               type="email"
                               value={reg.email}
-                              onChange={(e) => updateReg('email', e.target.value)}
+                              readOnly={isLoggedIn && Boolean(reg.email)}
+                              onChange={(e) => {
+                                if (!isLoggedIn) updateReg('email', e.target.value);
+                              }}
                               placeholder="leader@college.edu"
                               required
                             />

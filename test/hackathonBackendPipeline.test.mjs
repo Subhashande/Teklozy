@@ -96,6 +96,9 @@ describe('Teklozy Hackathon Backend Registration & Google Sheets Pipeline', () =
       if (u.includes('/auth/v1/user')) {
         return new Response(JSON.stringify({ id: 'verified-google-uid', email: 'pranay@example.com' }), { status: 200 });
       }
+      if (u.includes('/rest/v1/profiles')) {
+        return new Response(JSON.stringify([{ role: 'management' }]), { status: 200 });
+      }
       if (u.includes('/rest/v1/hackathon_registrations') && (!opts.method || opts.method === 'GET')) {
         return new Response(JSON.stringify([]), { status: 200 });
       }
@@ -150,6 +153,9 @@ describe('Teklozy Hackathon Backend Registration & Google Sheets Pipeline', () =
       if (u.includes('/auth/v1/user')) {
         return new Response(JSON.stringify({ id: 'verified-google-uid', email: 'pranay@example.com' }), { status: 200 });
       }
+      if (u.includes('/rest/v1/profiles')) {
+        return new Response(JSON.stringify([{ role: 'management' }]), { status: 200 });
+      }
       if (u.includes('/rest/v1/hackathon_registrations')) {
         return new Response(JSON.stringify([{ id: 'TK-EVT-2026-11111', team_name: 'Quantum Builders', status: 'Submitted' }]), { status: 200 });
       }
@@ -193,6 +199,9 @@ describe('Teklozy Hackathon Backend Registration & Google Sheets Pipeline', () =
       const u = String(url);
       if (u.includes('/auth/v1/user')) {
         return new Response(JSON.stringify({ id: 'verified-google-uid', email: 'pranay@example.com' }), { status: 200 });
+      }
+      if (u.includes('/rest/v1/profiles')) {
+        return new Response(JSON.stringify([{ role: 'management' }]), { status: 200 });
       }
       if (u.includes('/rest/v1/hackathon_registrations') && (!opts.method || opts.method === 'GET')) {
         if (u.includes('sheets_synced=eq.false')) {

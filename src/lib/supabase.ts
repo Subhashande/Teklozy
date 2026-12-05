@@ -163,6 +163,9 @@ export async function getValidSession(): Promise<SupabaseSession | null> {
 export async function signIn(email: string, password: string, remember = true) {
   const normalizedEmail = email.trim().toLowerCase();
   if (!isSupabaseConfigured) {
+    if (!import.meta.env.DEV) {
+      throw new Error('Authentication service is not configured.');
+    }
     const users = getLocalUsers();
     const matched = users.find((u) => u.email === normalizedEmail && u.password === password);
     if (!matched) {
@@ -211,6 +214,9 @@ export async function signUp(input: {
   const teklozyId = generateTeklozyUserId(normalizedEmail);
 
   if (!isSupabaseConfigured) {
+    if (!import.meta.env.DEV) {
+      throw new Error('Authentication service is not configured.');
+    }
     const users = getLocalUsers();
     if (users.some((u) => u.email === normalizedEmail)) {
       throw new Error('An account with this email already exists. Please log in instead.');
