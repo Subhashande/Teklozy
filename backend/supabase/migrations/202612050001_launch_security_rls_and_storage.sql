@@ -158,11 +158,17 @@ begin
   if to_regclass('public.clubs') is not null then
     insert into public.clubs (id, slug, name, category, description, mission, expected_participation)
     values
-      ('dev-club', 'dev-club', 'Dev & Coding Club', 'Engineering', 'Full-stack engineering, systems, and competitive programming.', 'Build production software together.', '4-6 hours/week'),
-      ('ai-data-club', 'ai-data-science-club', 'Artificial Intelligence & Data Science Club', 'AI & ML', 'Applied machine learning, generative AI, and data pipelines.', 'Learn and apply AI responsibly.', '4-6 hours/week'),
-      ('cyber-cloud-club', 'cybersecurity-cloud-club', 'Cybersecurity & Cloud Club', 'Security', 'AppSec, cloud infrastructure, and CTF labs.', 'Build and defend resilient systems.', '4-6 hours/week'),
-      ('design-creative-club', 'design-creative-club', 'Design & Creative Club', 'Design', 'UI/UX systems, prototyping, and user research.', 'Design useful, delightful products.', '4-6 hours/week'),
-      ('innovation-club', 'innovation-club', 'Startup & Innovation Club', 'Ventures', 'Product strategy, pitch sprints, and early-stage ventures.', 'Turn ideas into real products.', '4-6 hours/week')
-    on conflict (id) do nothing;
+      ('dev-club', 'development-club', 'Development Club', 'Software Engineering', 'A community of builders dedicated to production engineering standards, full-stack systems, and open-source sprints.', 'To transform theoretical programming knowledge into production-ready software engineering mastery through collaborative real-world projects.', '4 to 6 hours per week (sprint meetups, async Discord collaboration, and code contributions).'),
+      ('ai-data-club', 'ai-data-science-club', 'Artificial Intelligence & Data Science Club', 'Artificial Intelligence', 'The AI & Data Science Club unites students interested in transforming raw data into actionable insights and intelligent systems.', 'To empower students with deep theoretical comprehension and practical engineering capability in machine learning, deep learning, and intelligent data systems.', '4 to 5 hours per week (paper reviews, lab notebooks, and project builds).'),
+      ('design-creative-club', 'design-creative-club', 'Design & Creative Club', 'Product & Design', 'The Design & Creative Club brings together visual thinkers, UX researchers, product designers, and creative storytellers.', 'To cultivate human-centered design instincts, aesthetic excellence, and cross-functional product design expertise in student creators.', '3 to 5 hours per week (design critiques, prototype sprints, and peer reviews).'),
+      ('cyber-cloud-club', 'cybersecurity-cloud-club', 'Cybersecurity & Cloud Club', 'Security & DevOps', 'The Cybersecurity & Cloud Club is where students learn to secure the digital world and run resilient cloud workloads.', 'To build a generation of ethical security engineers and cloud architects capable of designing, auditing, and defending modern computing platforms.', '4 to 5 hours per week (CTF practices, lab exercises, and security research).'),
+      ('innovation-club', 'innovation-entrepreneurship-club', 'Innovation & Entrepreneurship Club', 'Venture & Product', 'Teklozy''s startup incubator track for validating customer problems, building lean MVPs, pitching to mentors, and launching student solutions.', 'To foster student entrepreneurship, commercial acumen, and customer empathy, turning technical skill into real-world business impact.', '3 to 5 hours per week (pitch practice, mentor check-ins, and team strategy).')
+    on conflict (id) do update set
+      slug = excluded.slug,
+      name = excluded.name,
+      category = excluded.category,
+      description = excluded.description,
+      mission = excluded.mission,
+      expected_participation = excluded.expected_participation;
   end if;
 end $$;
