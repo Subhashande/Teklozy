@@ -14,6 +14,52 @@ type PageProps = {
   onOpenContact: () => void;
 };
 
+const REGISTRATION_LAUNCH_AT = new Date('2026-12-05T18:30:00.000Z').getTime();
+
+const RegistrationCountdown: React.FC = () => {
+  const [millisecondsRemaining, setMillisecondsRemaining] = React.useState(() => Math.max(0, REGISTRATION_LAUNCH_AT - Date.now()));
+
+  React.useEffect(() => {
+    const updateCountdown = () => setMillisecondsRemaining(Math.max(0, REGISTRATION_LAUNCH_AT - Date.now()));
+    const intervalId = window.setInterval(updateCountdown, 1000);
+    updateCountdown();
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  const isLive = millisecondsRemaining === 0;
+  const totalSeconds = Math.floor(millisecondsRemaining / 1000);
+  const timeUnits = [
+    { label: 'Days', value: Math.floor(totalSeconds / 86400) },
+    { label: 'Hours', value: Math.floor((totalSeconds % 86400) / 3600) },
+    { label: 'Minutes', value: Math.floor((totalSeconds % 3600) / 60) },
+    { label: 'Seconds', value: totalSeconds % 60 },
+  ];
+
+  return (
+    <div className="rounded-2xl border border-dashed border-sky-200 bg-sky-50/60 p-7 sm:p-9 text-center">
+      <div className="mx-auto w-12 h-12 rounded-full bg-white text-[#0088E0] flex items-center justify-center"><CalendarDays size={22}/></div>
+      <h2 aria-live="polite" className="mt-4 text-lg font-bold text-slate-800">
+        {isLive ? 'Hackathon registration is live' : 'Hackathon registration opens tonight'}
+      </h2>
+      {isLive ? (
+        <p className="mt-2 text-sm text-slate-500">Registration is now open. Check back here for the registration link.</p>
+      ) : (
+        <>
+          <p className="mt-2 text-sm text-slate-500">Opens Dec 6 at 12:00 AM IST</p>
+          <div role="timer" aria-label="Time remaining until hackathon registration opens" className="mx-auto mt-5 grid max-w-sm grid-cols-4 gap-2 sm:gap-3">
+            {timeUnits.map(({ label, value }) => (
+              <div key={label} className="rounded-xl border border-sky-100 bg-white px-2 py-2.5">
+                <span className="block text-xl font-extrabold tabular-nums text-[#10233F]">{String(value).padStart(2, '0')}</span>
+                <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">{label}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
 const PageFrame: React.FC<PageProps & { eyebrow: string; title: string; description: string; icon: React.ReactNode; children?: React.ReactNode; }> = ({ onNavigateHome, onScrollToLevel, onScrollToAchievements, onOpenEvents, onOpenOpportunities, onOpenTeam, onOpenLogin, onOpenContact, eyebrow, title, description, icon, children }) => (
   <div className="min-h-screen bg-[#F7FAFE] text-slate-900 font-manrope">
     <Header forceCapsule onScrollToLevel={onScrollToLevel} onScrollToAchievements={onScrollToAchievements} onOpenContact={onOpenContact} onOpenLogin={onOpenLogin} onOpenTeam={onOpenTeam} onOpenEvents={onOpenEvents} />
@@ -35,10 +81,6 @@ const PageFrame: React.FC<PageProps & { eyebrow: string; title: string; descript
 
 export const EventsPage: React.FC<PageProps> = (props) => (
   <PageFrame {...props} eyebrow="Events & Programs" title="Learn, connect and build together." description="This is the home for Teklozy events, workshops, webinars and community programs. Event details will be published here as they are confirmed." icon={<CalendarDays size={23}/> }>
-    <div className="rounded-2xl border border-dashed border-sky-200 bg-sky-50/60 p-7 sm:p-9 text-center">
-      <div className="mx-auto w-12 h-12 rounded-full bg-white text-[#0088E0] flex items-center justify-center"><CalendarDays size={22}/></div>
-      <h2 className="mt-4 text-lg font-bold text-slate-800">Events are being prepared</h2>
-      <p className="mt-2 text-sm text-slate-500">Upcoming events and program announcements will appear here. Please check back soon.</p>
-    </div>
+    <RegistrationCountdown />
   </PageFrame>
 );
