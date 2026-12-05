@@ -259,7 +259,9 @@ export async function signUp(input: {
     data: {
       full_name: input.fullName.trim(),
       role,
+      requested_role: role,
       college: input.college?.trim() || undefined,
+      institution_name: input.college?.trim() || undefined,
       phone: input.phone?.trim() || undefined,
       teklozy_id: teklozyId,
     },

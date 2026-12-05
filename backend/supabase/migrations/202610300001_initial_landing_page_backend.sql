@@ -23,7 +23,7 @@ as $$
 declare
   requested_role text;
 begin
-  requested_role := coalesce(new.raw_user_meta_data ->> 'requested_role', 'student');
+  requested_role := coalesce(new.raw_user_meta_data ->> 'requested_role', new.raw_user_meta_data ->> 'role', 'student');
   -- Public registration may create student or teacher accounts only.
   -- Management access must be provisioned by a trusted administrator.
   if requested_role not in ('student', 'teacher') then
@@ -33,8 +33,8 @@ begin
   insert into public.profiles (id, full_name, institution_name, role)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
-    coalesce(new.raw_user_meta_data ->> 'institution_name', ''),
+    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', ''),
+    coalesce(new.raw_user_meta_data ->> 'institution_name', new.raw_user_meta_data ->> 'college', ''),
     requested_role
   )
   on conflict (id) do update set
