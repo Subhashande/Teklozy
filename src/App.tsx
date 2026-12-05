@@ -61,11 +61,23 @@ export default function App() {
     setShowContactModal,
   } = useTeklozyJourney(currentView === 'home');
 
+  // Open Contact modal if URL is /contact or #contact
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      if (window.location.pathname === '/contact' || window.location.hash.startsWith('#contact')) {
+        setShowContactModal(true);
+      }
+    }
+  }, [setShowContactModal]);
+
   // Handle browser back/forward buttons & URL hash changes
   useEffect(() => {
     const handleUrlChange = () => {
       const hash = window.location.hash;
       const path = window.location.pathname;
+      if (path === '/contact' || hash.startsWith('#contact')) {
+        setShowContactModal(true);
+      }
       if (path === '/login' || hash.startsWith('#login')) {
         setLoginInitialMode(hash.includes('mode=signup') ? 'signup' : 'login');
         setCurrentView('login');
@@ -264,61 +276,79 @@ export default function App() {
   // If viewing Events & Programs
   if (currentView === 'events') {
     return (
-      <EventsPage
-        initialSubView={eventsInitialView}
-        onScrollToAchievements={navigateToAchievements}
-        onNavigateHome={navigateToHome}
-        onScrollToLevel={(levelId) => {
-          navigateToHome();
-          window.setTimeout(() => scrollToLevel(levelId), 240);
-        }}
-        onOpenEvents={() => navigateToEvents('discover')}
-        onOpenClubs={navigateToClubs}
-        onOpenOpportunities={navigateToOpportunities}
-        onOpenTeam={navigateToTeam}
-        onOpenLogin={navigateToLogin}
-        onOpenContact={() => setShowContactModal(true)}
-      />
+      <>
+        <EventsPage
+          initialSubView={eventsInitialView}
+          onScrollToAchievements={navigateToAchievements}
+          onNavigateHome={navigateToHome}
+          onScrollToLevel={(levelId) => {
+            navigateToHome();
+            window.setTimeout(() => scrollToLevel(levelId), 240);
+          }}
+          onOpenEvents={() => navigateToEvents('discover')}
+          onOpenClubs={navigateToClubs}
+          onOpenOpportunities={navigateToOpportunities}
+          onOpenTeam={navigateToTeam}
+          onOpenLogin={navigateToLogin}
+          onOpenContact={() => setShowContactModal(true)}
+        />
+        <ContactUsModal
+          isOpen={showContactModal}
+          onClose={() => setShowContactModal(false)}
+        />
+      </>
     );
   }
 
   // If viewing Student Clubs
   if (currentView === 'clubs') {
     return (
-      <ClubsPage
-        onScrollToAchievements={navigateToAchievements}
-        onNavigateHome={navigateToHome}
-        onScrollToLevel={(levelId) => {
-          navigateToHome();
-          window.setTimeout(() => scrollToLevel(levelId), 240);
-        }}
-        onOpenEvents={navigateToEvents}
-        onOpenClubs={navigateToClubs}
-        onOpenOpportunities={navigateToOpportunities}
-        onOpenTeam={navigateToTeam}
-        onOpenLogin={navigateToLogin}
-        onOpenContact={() => setShowContactModal(true)}
-      />
+      <>
+        <ClubsPage
+          onScrollToAchievements={navigateToAchievements}
+          onNavigateHome={navigateToHome}
+          onScrollToLevel={(levelId) => {
+            navigateToHome();
+            window.setTimeout(() => scrollToLevel(levelId), 240);
+          }}
+          onOpenEvents={navigateToEvents}
+          onOpenClubs={navigateToClubs}
+          onOpenOpportunities={navigateToOpportunities}
+          onOpenTeam={navigateToTeam}
+          onOpenLogin={navigateToLogin}
+          onOpenContact={() => setShowContactModal(true)}
+        />
+        <ContactUsModal
+          isOpen={showContactModal}
+          onClose={() => setShowContactModal(false)}
+        />
+      </>
     );
   }
 
   // If viewing Career Opportunities
   if (currentView === 'opportunities') {
     return (
-      <OpportunitiesPage
-        onScrollToAchievements={navigateToAchievements}
-        onNavigateHome={navigateToHome}
-        onScrollToLevel={(levelId) => {
-          navigateToHome();
-          window.setTimeout(() => scrollToLevel(levelId), 240);
-        }}
-        onOpenEvents={navigateToEvents}
-        onOpenClubs={navigateToClubs}
-        onOpenOpportunities={navigateToOpportunities}
-        onOpenTeam={navigateToTeam}
-        onOpenLogin={navigateToLogin}
-        onOpenContact={() => setShowContactModal(true)}
-      />
+      <>
+        <OpportunitiesPage
+          onScrollToAchievements={navigateToAchievements}
+          onNavigateHome={navigateToHome}
+          onScrollToLevel={(levelId) => {
+            navigateToHome();
+            window.setTimeout(() => scrollToLevel(levelId), 240);
+          }}
+          onOpenEvents={navigateToEvents}
+          onOpenClubs={navigateToClubs}
+          onOpenOpportunities={navigateToOpportunities}
+          onOpenTeam={navigateToTeam}
+          onOpenLogin={navigateToLogin}
+          onOpenContact={() => setShowContactModal(true)}
+        />
+        <ContactUsModal
+          isOpen={showContactModal}
+          onClose={() => setShowContactModal(false)}
+        />
+      </>
     );
   }
 
