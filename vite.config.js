@@ -13,6 +13,10 @@ import {
   handleClubApplicationStatusUpdate,
   handleRetryClubSheetsSync,
 } from './backend/server/clubsApplyHandler.js';
+import {
+  createRazorpayOrder,
+  handleVerifyRazorpayPayment,
+} from './backend/server/razorpayHandler.js';
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -34,6 +38,49 @@ function teklozyApiMiddleware(serverEnv) {
   return {
     name: 'teklozy-backend-api',
     configureServer(server) {
+      server.middlewares.use('/api/create-order', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end(JSON.stringify({ ok: false, error: 'Method not allowed' }));
+          return;
+        }
+        try {
+          const body = await readJsonBody(req);
+          const result = await createRazorpayOrder({ body, env: serverEnv });
+          res.statusCode = result.statusCode;
+          res.end(JSON.stringify(result.body));
+        } catch (error) {
+          res.statusCode = 500;
+          res.end(JSON.stringify({
+            ok: false,
+            error: error instanceof Error ? error.message : 'Failed to create Razorpay order.',
+          }));
+        }
+      });
+
+      server.middlewares.use('/api/verify-payment', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end(JSON.stringify({ ok: false, verified: false, error: 'Method not allowed' }));
+          return;
+        }
+        try {
+          const body = await readJsonBody(req);
+          const result = await handleVerifyRazorpayPayment({ body, env: serverEnv });
+          res.statusCode = result.statusCode;
+          res.end(JSON.stringify(result.body));
+        } catch (error) {
+          res.statusCode = 500;
+          res.end(JSON.stringify({
+            ok: false,
+            verified: false,
+            error: error instanceof Error ? error.message : 'Failed to verify Razorpay payment.',
+          }));
+        }
+      });
+
       server.middlewares.use('/api/hackathon/register', async (req, res) => {
         res.setHeader('Content-Type', 'application/json');
         if (req.method !== 'POST') {

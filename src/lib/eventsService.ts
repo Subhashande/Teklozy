@@ -341,11 +341,41 @@ export async function getEventBySlug(slug: string): Promise<TeklozyEvent | null>
   return events.find((e) => e.slug === slug || e.id === slug) || null;
 }
 
+export async function checkHackathonRegistrationEligibility(email: string): Promise<void> {
+  if (typeof window === 'undefined' || !isSupabaseConfigured) {
+    return;
+  }
+  const session = await getValidSession();
+  if (!session?.access_token) {
+    throw new Error('Authentication required. Please log in with Google, GitHub, or email before paying.');
+  }
+
+  const response = await fetch('/api/hackathon/register', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({
+      checkDuplicateOnly: true,
+      email: email.trim().toLowerCase(),
+    }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok) {
+    throw new Error(data.error || 'You already have a hackathon registration for this account or email.');
+  }
+}
+
 export async function registerForEvent(
   input: Omit<EventRegistration, 'id' | 'createdAt' | 'updatedAt' | 'status'> & {
     termsAccepted?: boolean;
     termsVersion?: string;
     orderId?: string;
+    razorpay_order_id?: string;
+    razorpay_payment_id?: string;
+    razorpay_signature?: string;
   }
 ): Promise<EventRegistration> {
   // For Teklozy Hackathon 2026 in browser with Supabase configured, use the verified server-side endpoint

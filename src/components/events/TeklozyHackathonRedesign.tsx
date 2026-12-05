@@ -40,8 +40,9 @@ import {
   LogIn,
 } from 'lucide-react';
 import { TeklozyEvent, EventRegistration, TeamMember } from '../../types/events';
-import { registerForEvent } from '../../lib/eventsService';
-import { getSavedProfile, getValidSession } from '../../lib/supabase';
+import { checkHackathonRegistrationEligibility, registerForEvent } from '../../lib/eventsService';
+import { openRazorpayCheckout } from '../../lib/razorpayCheckout';
+import { getSavedProfile, getValidSession, isSupabaseConfigured } from '../../lib/supabase';
 import { HACKATHON_TERMS, HACKATHON_TERMS_VERSION } from '../../lib/hackathonTerms';
 import { HackathonPassCard } from './HackathonPassCard';
 
@@ -529,6 +530,30 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
       }));
 
       const session = await getValidSession();
+      if (isSupabaseConfigured && !session?.access_token) {
+        throw new Error('Authentication required. Please log in with Google, GitHub, or email before paying.');
+      }
+
+      // Block already-registered accounts/emails BEFORE opening Razorpay Checkout
+      await checkHackathonRegistrationEligibility(reg.email.trim());
+
+      const paymentProof = await openRazorpayCheckout({
+        amountPaise: Math.max(100, totalFee * 100),
+        currency: 'INR',
+        receipt: `tk_hack_${Date.now()}`,
+        name: 'Teklozy Hackathon 2026',
+        description: `${reg.teamName.trim()} (${reg.teamSize} members)`,
+        prefill: {
+          name: reg.name.trim(),
+          email: reg.email.trim(),
+          contact: reg.phone.trim(),
+        },
+        notes: {
+          team_name: reg.teamName.trim(),
+          track: reg.track,
+        },
+      });
+
       const regResult = await registerForEvent({
         eventId: 'teklozy-hackathon-2026',
         eventTitle: 'Teklozy Hackathon 2026',
@@ -553,7 +578,12 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
         motivation: `Selected Challenge: ${reg.problem} (${reg.track})`,
         challengeTitle: reg.problem,
         paymentAmount: totalFee,
-        paymentStatus: 'Pending',
+        paymentStatus: 'Paid',
+        orderId: paymentProof.razorpay_order_id,
+        paymentTransactionId: paymentProof.razorpay_payment_id,
+        razorpay_order_id: paymentProof.razorpay_order_id,
+        razorpay_payment_id: paymentProof.razorpay_payment_id,
+        razorpay_signature: paymentProof.razorpay_signature,
         termsAccepted,
         termsVersion: HACKATHON_TERMS_VERSION,
         teamMembersDetailed: detailedMembers,
@@ -1633,7 +1663,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                           </div>
 
                           <div className="secure-note">
-                            <ShieldCheck /> Cashfree Hosted Checkout Integration • Once paid, the registration fee is non-refundable.
+                            <ShieldCheck /> Razorpay Standard Checkout • Only one registration is allowed per account &amp; email • Fees are non-refundable.
                           </div>
 
                           <label
@@ -1713,7 +1743,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                     <div className="summary-payment">
                       <ShieldCheck />
                       <div>
-                        <b>Cashfree Payments</b>
+                        <b>Razorpay Payments</b>
                         <small>End-to-end encrypted</small>
                       </div>
                     </div>
@@ -1757,8 +1787,11 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                   )}
                 </div>
 
-                <div className="registration-foot">
-                  <ShieldCheck /> Verified registration. Offline pass issued upon confirmation.
+                <div
+                  className="registration-foot"
+                  style={{ fontSize: '13.5px', fontWeight: 600, color: '#071A30' }}
+                >
+                  <ShieldCheck /> Only one registration is allowed per account &amp; email.
                 </div>
               </>
             ) : (

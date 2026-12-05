@@ -1,4 +1,5 @@
 import { verifyCashfreeOrder } from './cashfreeHandler.js';
+import { verifyRazorpaySignature } from './razorpayHandler.js';
 import { syncHackathonRegistrationToSheet } from './sheetsHandler.js';
 
 function getSupabaseConfig(env = process.env) {
@@ -97,11 +98,6 @@ export async function handleHackathonRegistration({ body, authHeader, env = proc
     return { statusCode: 401, body: { ok: false, error: 'Your login session is invalid or expired. Please log in again.' } };
   }
 
-  const validationErrors = validateRegistrationPayload(body);
-  if (validationErrors.length > 0) {
-    return { statusCode: 400, body: { ok: false, error: validationErrors[0], errors: validationErrors } };
-  }
-
   const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
   // Use service role key if configured server-side, otherwise use the verified user's JWT (RLS enforces user_id = auth.uid())
   const dbToken = serviceRoleKey || token;
@@ -110,6 +106,39 @@ export async function handleHackathonRegistration({ body, authHeader, env = proc
     Authorization: `Bearer ${dbToken}`,
     'Content-Type': 'application/json',
   };
+
+  if (body?.checkDuplicateOnly === true) {
+    const checkEmail = String(body.email || verifiedUser.email || '').trim().toLowerCase();
+    const dupUrl = new URL(`${supabaseUrl}/rest/v1/hackathon_registrations`);
+    dupUrl.searchParams.set('select', 'id,registration_id,email,team_name,registration_status');
+    dupUrl.searchParams.set(
+      'or',
+      checkEmail ? `(user_id.eq.${verifiedUser.id},email.eq.${checkEmail})` : `(user_id.eq.${verifiedUser.id})`
+    );
+    dupUrl.searchParams.set('limit', '1');
+
+    const dupRes = await fetch(dupUrl.toString(), { headers: dbHeaders });
+    if (dupRes.ok) {
+      const existingRows = await dupRes.json();
+      if (Array.isArray(existingRows) && existingRows.length > 0) {
+        const existingRegId = existingRows[0].registration_id || existingRows[0].id;
+        return {
+          statusCode: 409,
+          body: {
+            ok: false,
+            error: `You already have a hackathon registration (${existingRegId}) for team "${existingRows[0].team_name}".`,
+            existingRegistrationId: existingRegId,
+          },
+        };
+      }
+    }
+    return { statusCode: 200, body: { ok: true, eligible: true } };
+  }
+
+  const validationErrors = validateRegistrationPayload(body);
+  if (validationErrors.length > 0) {
+    return { statusCode: 400, body: { ok: false, error: validationErrors[0], errors: validationErrors } };
+  }
 
   const leaderEmail = String(body.email).trim().toLowerCase();
   const teamSize = Number(body.teamSize);
@@ -142,7 +171,23 @@ export async function handleHackathonRegistration({ body, authHeader, env = proc
   let registrationStatus = 'Submitted';
   let paymentReference = body.orderId ? String(body.orderId).trim() : null;
 
-  if (body.orderId && env.CASHFREE_APP_ID && env.CASHFREE_SECRET_KEY) {
+  if (body.razorpay_order_id && body.razorpay_payment_id && body.razorpay_signature) {
+    const rzpCheck = verifyRazorpaySignature({
+      razorpay_order_id: body.razorpay_order_id,
+      razorpay_payment_id: body.razorpay_payment_id,
+      razorpay_signature: body.razorpay_signature,
+      env,
+    });
+    if (!rzpCheck.valid) {
+      return {
+        statusCode: rzpCheck.statusCode || 400,
+        body: { ok: false, error: rzpCheck.error || 'Invalid Razorpay payment signature.' },
+      };
+    }
+    paymentStatus = 'Paid';
+    registrationStatus = 'Confirmed';
+    paymentReference = String(body.razorpay_payment_id).trim();
+  } else if (body.orderId && env.CASHFREE_APP_ID && env.CASHFREE_SECRET_KEY) {
     const cfCheck = await verifyCashfreeOrder(String(body.orderId).trim());
     if (cfCheck.isPaid) {
       paymentStatus = 'Paid';
