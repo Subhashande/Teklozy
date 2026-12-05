@@ -2,6 +2,7 @@ import {
   generateRandomCode,
   getProfileRole,
   getSupabaseConfig,
+  serviceHeaders,
   verifySupabaseAccessToken,
 } from './supabaseAuth.js';
 import {
@@ -139,13 +140,11 @@ export async function handleClubApplicationSubmit({ body, authHeader, env = proc
     };
   }
 
-  const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
-  const dbToken = serviceRoleKey || token;
-  const dbHeaders = {
-    apikey: anonKey,
-    Authorization: `Bearer ${dbToken}`,
-    'Content-Type': 'application/json',
-  };
+  const { supabaseUrl } = getSupabaseConfig(env);
+  if (!env.SUPABASE_SECRET_KEY && !env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { statusCode: 503, body: { ok: false, error: 'Club applications are temporarily unavailable.' } };
+  }
+  const dbHeaders = serviceHeaders(env);
 
   // Duplicate check: same email + club_id
   const dupUrl = new URL(`${supabaseUrl}/rest/v1/club_applications`);
@@ -311,13 +310,11 @@ export async function handleClubApplicationStatusUpdate({ body, authHeader, env 
     return { statusCode: 400, body: { ok: false, error: 'Valid applicationId and status are required.' } };
   }
 
-  const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
-  const dbToken = serviceRoleKey || token;
-  const dbHeaders = {
-    apikey: anonKey,
-    Authorization: `Bearer ${dbToken}`,
-    'Content-Type': 'application/json',
-  };
+  const { supabaseUrl } = getSupabaseConfig(env);
+  if (!env.SUPABASE_SECRET_KEY && !env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { statusCode: 503, body: { ok: false, error: 'Club application updates are temporarily unavailable.' } };
+  }
+  const dbHeaders = serviceHeaders(env);
 
   const now = new Date().toISOString();
   const patchBody = {
@@ -387,13 +384,11 @@ export async function handleWithdrawClubApplication({ body, authHeader, env = pr
     return { statusCode: 400, body: { ok: false, error: 'applicationId is required.' } };
   }
 
-  const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
-  const dbToken = serviceRoleKey || token;
-  const dbHeaders = {
-    apikey: anonKey,
-    Authorization: `Bearer ${dbToken}`,
-    'Content-Type': 'application/json',
-  };
+  const { supabaseUrl } = getSupabaseConfig(env);
+  if (!env.SUPABASE_SECRET_KEY && !env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { statusCode: 503, body: { ok: false, error: 'Club application withdrawal is temporarily unavailable.' } };
+  }
+  const dbHeaders = serviceHeaders(env);
 
   const now = new Date().toISOString();
   const patchRes = await fetch(
@@ -439,12 +434,10 @@ export async function handleRetryClubSheetsSync({ authHeader, env = process.env 
     return { statusCode: 400, body: { ok: false, error: 'GOOGLE_CLUBS_SHEET_ID is not configured.' } };
   }
 
-  const dbToken = serviceRoleKey || token;
-  const dbHeaders = {
-    apikey: anonKey,
-    Authorization: `Bearer ${dbToken}`,
-    'Content-Type': 'application/json',
-  };
+  if (!env.SUPABASE_SECRET_KEY && !env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { statusCode: 503, body: { ok: false, error: 'Club Sheets sync is temporarily unavailable.' } };
+  }
+  const dbHeaders = serviceHeaders(env);
 
   const res = await fetch(`${supabaseUrl}/rest/v1/club_applications?sheets_synced=eq.false&order=created_at.asc`, {
     headers: dbHeaders,

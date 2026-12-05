@@ -55,6 +55,7 @@ create unique index if not exists hackathon_reg_order_uniq
 -- 26. Reduce browser table grants.
 revoke all on public.hackathon_registrations, public.club_applications from anon, authenticated;
 grant select on public.hackathon_registrations, public.club_applications to authenticated;
+grant select on public.profiles to authenticated;
 
 -- 13. Count applications and memberships under one two-club limit.
 create or replace function public.enforce_two_club_limit() returns trigger
