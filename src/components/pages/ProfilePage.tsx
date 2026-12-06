@@ -215,8 +215,39 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile.fullName.trim()) {
-      setSaveError('Full Name is required.');
+    const cleanName = profile.fullName.trim();
+    if (!cleanName || !/^[A-Za-z\s.'-]+$/.test(cleanName)) {
+      setSaveError('Enter a valid Full Name (letters only, no emojis).');
+      return;
+    }
+    if (profile.phone.trim() && !/^\d{10}$/.test(profile.phone.trim())) {
+      setSaveError('Enter a valid 10-digit phone number.');
+      return;
+    }
+    if (profile.location.trim() && /[^\x20-\x7E]/.test(profile.location)) {
+      setSaveError('City / Location cannot contain emojis.');
+      return;
+    }
+    if (profile.college.trim() && /[^\x20-\x7E]/.test(profile.college)) {
+      setSaveError('College / Institution cannot contain emojis.');
+      return;
+    }
+    if (profile.branch.trim() && /[^\x20-\x7E]/.test(profile.branch)) {
+      setSaveError('Branch / Department cannot contain emojis.');
+      return;
+    }
+    const githubRegex = /^https?:\/\/(www\.)?github\.com\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?(\/[A-Za-z0-9_.-]+)*\/?$/i;
+    if (profile.githubUrl.trim() && !githubRegex.test(profile.githubUrl.trim())) {
+      setSaveError('Enter a valid GitHub URL (https://github.com/username).');
+      return;
+    }
+    const linkedinRegex = /^https?:\/\/(www\.)?linkedin\.com\/(in|pub|company)\/[A-Za-z0-9_.-]+\/?$/i;
+    if (profile.linkedinUrl.trim() && !linkedinRegex.test(profile.linkedinUrl.trim())) {
+      setSaveError('Enter a valid LinkedIn URL (https://linkedin.com/in/username).');
+      return;
+    }
+    if (profile.portfolioUrl.trim() && (!/^https?:\/\/[^\s]+$/i.test(profile.portfolioUrl.trim()) || /[^\x20-\x7E]/.test(profile.portfolioUrl))) {
+      setSaveError('Enter a valid Portfolio URL starting with http:// or https://.');
       return;
     }
     setIsSaving(true);
@@ -513,10 +544,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                       <input
                         type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        pattern="\d{10}"
                         disabled={!isEditing}
                         value={profile.phone}
-                        onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
-                        placeholder="+91 98765 43210"
+                        onChange={(e) => setProfile({ ...profile, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                        placeholder="10-digit mobile"
                         className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm disabled:bg-slate-50 disabled:text-slate-700 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>

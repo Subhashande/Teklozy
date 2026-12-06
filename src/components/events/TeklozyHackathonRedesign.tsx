@@ -377,15 +377,25 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
     { name: '', email: '', phone: '', college: '', department: '', year: '3rd Year', github: '', linkedin: '' },
   ]);
 
+  const [openDropdown, setOpenDropdown] = useState<'year' | 'teamSize' | 'track' | 'problem' | null>(null);
+
+  const sanitizeNoEmoji = (val: string): string =>
+    val.replace(/[^\x20-\x7E]/g, '');
+
+  const isValidPersonName = (val: string): boolean =>
+    /^[A-Za-z\s.'-]+$/.test(val.trim());
+
   const updateReg = (k: string, v: unknown) => {
     setFormError('');
-    setReg((p) => ({ ...p, [k]: v }));
+    const nextVal = typeof v === 'string' ? sanitizeNoEmoji(v) : v;
+    setReg((p) => ({ ...p, [k]: nextVal }));
   };
   const updateMember = (index: number, k: string, v: string) => {
     setFormError('');
+    const nextVal = sanitizeNoEmoji(v);
     setAdditionalMembers((prev) => {
       const copy = [...prev];
-      copy[index] = { ...copy[index], [k]: v };
+      copy[index] = { ...copy[index], [k]: nextVal };
       return copy;
     });
   };
@@ -430,25 +440,35 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
   };
 
   const validateStep0 = (): boolean => {
-    if (!reg.name.trim()) {
-      setFormError('Please enter the Team Leader full name.');
+    if (!reg.name.trim() || !isValidPersonName(reg.name)) {
+      setFormError('Enter a valid Team Leader name (letters only).');
       return false;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!reg.email.trim() || !emailRegex.test(reg.email.trim())) {
-      setFormError('Please enter a valid email address for the Team Leader.');
+    if (!reg.email.trim() || !emailRegex.test(reg.email.trim()) || /[^\x20-\x7E]/.test(reg.email)) {
+      setFormError('Enter a valid Team Leader email address.');
       return false;
     }
-    if (reg.phone.replace(/\D/g, '').length < 10) {
-      setFormError('Please enter a valid 10-digit mobile number for the Team Leader.');
+    if (!/^\d{10}$/.test(reg.phone)) {
+      setFormError('Enter a valid 10-digit Team Leader phone number.');
       return false;
     }
-    if (!reg.college.trim()) {
-      setFormError('Please enter your college / institution name.');
+    if (!reg.college.trim() || /[^\x20-\x7E]/.test(reg.college)) {
+      setFormError('Enter a valid college / institution name.');
       return false;
     }
-    if (!reg.department.trim()) {
-      setFormError('Please enter your department / branch.');
+    if (!reg.department.trim() || /[^\x20-\x7E]/.test(reg.department)) {
+      setFormError('Enter a valid department / branch.');
+      return false;
+    }
+    const githubRegex = /^https?:\/\/(www\.)?github\.com\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?(\/[A-Za-z0-9_.-]+)*\/?$/i;
+    if (!reg.github.trim() || !githubRegex.test(reg.github.trim())) {
+      setFormError('Enter a valid GitHub profile URL (https://github.com/username).');
+      return false;
+    }
+    const linkedinRegex = /^https?:\/\/(www\.)?linkedin\.com\/(in|pub|company)\/[A-Za-z0-9_.-]+\/?$/i;
+    if (reg.linkedin.trim() && !linkedinRegex.test(reg.linkedin.trim())) {
+      setFormError('Enter a valid LinkedIn URL (https://linkedin.com/in/username).');
       return false;
     }
     setFormError('');
@@ -456,29 +476,45 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
   };
 
   const validateStep1 = (): boolean => {
-    if (!reg.teamName.trim()) {
-      setFormError('Please enter a team name before continuing.');
+    if (!reg.teamName.trim() || /[^\x20-\x7E]/.test(reg.teamName)) {
+      setFormError('Enter a valid team name (no emojis).');
       return false;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const seenEmails = new Set<string>([reg.email.trim().toLowerCase()]);
+    const seenPhones = new Set<string>([reg.phone.replace(/\D/g, '')]);
     const extraCount = reg.teamSize - 1;
     for (let i = 0; i < extraCount; i++) {
       const m = additionalMembers[i];
       const num = i + 2;
-      if (!m.name.trim()) {
-        setFormError(`Please enter Member ${num} full name.`);
+      if (!m.name.trim() || !isValidPersonName(m.name)) {
+        setFormError(`Enter a valid name for Member ${num} (letters only).`);
         return false;
       }
-      if (!m.email.trim() || !emailRegex.test(m.email.trim())) {
-        setFormError(`Please enter a valid email address for Member ${num}.`);
+      const memberEmail = m.email.trim().toLowerCase();
+      if (!memberEmail || !emailRegex.test(memberEmail) || /[^\x20-\x7E]/.test(memberEmail)) {
+        setFormError(`Enter a valid email address for Member ${num}.`);
         return false;
       }
-      if (m.phone.replace(/\D/g, '').length < 10) {
-        setFormError(`Please enter a valid 10-digit phone number for Member ${num}.`);
+      if (seenEmails.has(memberEmail)) {
+        setFormError(`Member ${num} email must be unique.`);
         return false;
       }
-      if (!m.college.trim()) {
-        setFormError(`Please enter college / institution name for Member ${num}.`);
+      seenEmails.add(memberEmail);
+
+      const memberPhone = m.phone.replace(/\D/g, '');
+      if (!/^\d{10}$/.test(memberPhone)) {
+        setFormError(`Enter a valid 10-digit phone for Member ${num}.`);
+        return false;
+      }
+      if (seenPhones.has(memberPhone)) {
+        setFormError(`Member ${num} phone number must be unique.`);
+        return false;
+      }
+      seenPhones.add(memberPhone);
+
+      if (!m.college.trim() || /[^\x20-\x7E]/.test(m.college)) {
+        setFormError(`Enter a valid college name for Member ${num}.`);
         return false;
       }
     }
@@ -1445,14 +1481,6 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                   <div className="eyebrow">
                     <i></i> TEKLOZY HACKATHON 2026
                   </div>
-                  <h2>
-                    {step === 0
-                      ? 'Team Leader details.'
-                      : step === 1
-                      ? 'Squad & Member details.'
-                      : 'Review & payment.'}
-                  </h2>
-                  <p>19–20 December 2026 · Offline in Guntur · 24-hour build sprint</p>
                 </div>
 
                 <div className="stepper">
@@ -1476,7 +1504,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                             <p>Primary point of contact for official sprint communication.</p>
                           </div>
                         </div>
-                        <div className="registration-fields">
+                        <div className="registration-fields tk-two-col-mobile">
                           <label>
                             Full name *
                             <input
@@ -1487,6 +1515,19 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                             />
                           </label>
                           <label>
+                            Phone number *
+                            <input
+                              type="tel"
+                              inputMode="numeric"
+                              maxLength={10}
+                              pattern="\d{10}"
+                              value={reg.phone}
+                              onChange={(e) => updateReg('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                              placeholder="10-digit mobile"
+                              required
+                            />
+                          </label>
+                          <label className="full-field">
                             Email address *
                             <input
                               type="email"
@@ -1500,20 +1541,11 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                             />
                           </label>
                           <label>
-                            Phone number *
-                            <input
-                              value={reg.phone}
-                              onChange={(e) => updateReg('phone', e.target.value)}
-                              placeholder="+91 98765 43210"
-                              required
-                            />
-                          </label>
-                          <label>
                             College / Institution *
                             <input
                               value={reg.college}
                               onChange={(e) => updateReg('college', e.target.value)}
-                              placeholder="Your college or institution"
+                              placeholder="Your college"
                               required
                             />
                           </label>
@@ -1522,31 +1554,59 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                             <input
                               value={reg.department}
                               onChange={(e) => updateReg('department', e.target.value)}
-                              placeholder="e.g. Computer Science"
+                              placeholder="e.g. CSE"
                               required
                             />
                           </label>
-                          <label>
+                          <label className="full-field">
                             Year of study *
-                            <select value={reg.year} onChange={(e) => updateReg('year', e.target.value)}>
-                              <option value="1st Year">1st Year</option>
-                              <option value="2nd Year">2nd Year</option>
-                              <option value="3rd Year">3rd Year</option>
-                              <option value="4th Year">4th Year</option>
-                              <option value="Postgraduate / Alumni">Postgraduate / Alumni</option>
-                            </select>
+                            <div className="tk-custom-select">
+                              <button
+                                type="button"
+                                className="tk-custom-select-trigger"
+                                onClick={() => setOpenDropdown((d) => (d === 'year' ? null : 'year'))}
+                                aria-expanded={openDropdown === 'year'}
+                              >
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {reg.year}
+                                </span>
+                                <ChevronDown size={15} style={{ flexShrink: 0, transition: 'transform 0.15s', transform: openDropdown === 'year' ? 'rotate(180deg)' : 'none' }} />
+                              </button>
+                              {openDropdown === 'year' && (
+                                <div className="tk-custom-select-menu" role="listbox">
+                                  {['1st Year', '2nd Year', '3rd Year', '4th Year', 'Postgraduate / Alumni'].map((yr) => (
+                                    <button
+                                      key={yr}
+                                      type="button"
+                                      role="option"
+                                      aria-selected={reg.year === yr}
+                                      className={`tk-custom-select-option${reg.year === yr ? ' selected' : ''}`}
+                                      onClick={() => {
+                                        updateReg('year', yr);
+                                        setOpenDropdown(null);
+                                      }}
+                                    >
+                                      {yr}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           </label>
                           <label>
-                            GitHub profile URL
+                            GitHub profile URL *
                             <input
+                              type="url"
                               value={reg.github}
                               onChange={(e) => updateReg('github', e.target.value)}
                               placeholder="https://github.com/username"
+                              required
                             />
                           </label>
                           <label>
                             LinkedIn profile URL
                             <input
+                              type="url"
                               value={reg.linkedin}
                               onChange={(e) => updateReg('linkedin', e.target.value)}
                               placeholder="https://linkedin.com/in/username"
@@ -1566,7 +1626,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                             <p>Select challenge and enter details for all additional squad members.</p>
                           </div>
                         </div>
-                        <div className="registration-fields">
+                        <div className="registration-fields tk-two-col-mobile">
                           <label>
                             Team name *
                             <input
@@ -1578,45 +1638,112 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                           </label>
                           <label>
                             Team size (2–4 members) *
-                            <select
-                              value={reg.teamSize}
-                              onChange={(e) => updateReg('teamSize', Number(e.target.value))}
-                            >
-                              <option value={2}>2 members – ₹300</option>
-                              <option value={3}>3 members – ₹450</option>
-                              <option value={4}>4 members – ₹600</option>
-                            </select>
+                            <div className="tk-custom-select">
+                              <button
+                                type="button"
+                                className="tk-custom-select-trigger"
+                                onClick={() => setOpenDropdown((d) => (d === 'teamSize' ? null : 'teamSize'))}
+                                aria-expanded={openDropdown === 'teamSize'}
+                              >
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {reg.teamSize} members – ₹{reg.teamSize * 150}
+                                </span>
+                                <ChevronDown size={15} style={{ flexShrink: 0, transition: 'transform 0.15s', transform: openDropdown === 'teamSize' ? 'rotate(180deg)' : 'none' }} />
+                              </button>
+                              {openDropdown === 'teamSize' && (
+                                <div className="tk-custom-select-menu" role="listbox">
+                                  {[2, 3, 4].map((sz) => (
+                                    <button
+                                      key={sz}
+                                      type="button"
+                                      role="option"
+                                      aria-selected={reg.teamSize === sz}
+                                      className={`tk-custom-select-option${reg.teamSize === sz ? ' selected' : ''}`}
+                                      onClick={() => {
+                                        updateReg('teamSize', sz);
+                                        setOpenDropdown(null);
+                                      }}
+                                    >
+                                      {sz} members – ₹{sz * 150}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           </label>
-                          <label>
+                          <label className="full-field">
                             Challenge track *
-                            <select
-                              value={reg.track}
-                              onChange={(e) => {
-                                const newTrack = e.target.value;
-                                updateReg('track', newTrack);
-                                const trackData = TRACKS_DATA.find((t) => t.name === newTrack);
-                                if (trackData && trackData.problems.length > 0) {
-                                  updateReg('problem', trackData.problems[0].title);
-                                }
-                              }}
-                            >
-                              <option value="Agriculture">Agriculture</option>
-                              <option value="Medical">Medical</option>
-                              <option value="Finance">Finance</option>
-                            </select>
+                            <div className="tk-custom-select">
+                              <button
+                                type="button"
+                                className="tk-custom-select-trigger"
+                                onClick={() => setOpenDropdown((d) => (d === 'track' ? null : 'track'))}
+                                aria-expanded={openDropdown === 'track'}
+                              >
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {reg.track}
+                                </span>
+                                <ChevronDown size={15} style={{ flexShrink: 0, transition: 'transform 0.15s', transform: openDropdown === 'track' ? 'rotate(180deg)' : 'none' }} />
+                              </button>
+                              {openDropdown === 'track' && (
+                                <div className="tk-custom-select-menu" role="listbox">
+                                  {['Agriculture', 'Medical', 'Finance'].map((trk) => (
+                                    <button
+                                      key={trk}
+                                      type="button"
+                                      role="option"
+                                      aria-selected={reg.track === trk}
+                                      className={`tk-custom-select-option${reg.track === trk ? ' selected' : ''}`}
+                                      onClick={() => {
+                                        updateReg('track', trk);
+                                        const trackData = TRACKS_DATA.find((t) => t.name === trk);
+                                        if (trackData && trackData.problems.length > 0) {
+                                          updateReg('problem', trackData.problems[0].title);
+                                        }
+                                        setOpenDropdown(null);
+                                      }}
+                                    >
+                                      {trk}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           </label>
-                          <label>
+                          <label className="full-field">
                             Problem statement *
-                            <select
-                              value={reg.problem}
-                              onChange={(e) => updateReg('problem', e.target.value)}
-                            >
-                              {TRACKS_DATA.find((t) => t.name === reg.track)?.problems.map((p) => (
-                                <option key={p.title} value={p.title}>
-                                  {p.title} — {p.concept.slice(0, 65)}...
-                                </option>
-                              ))}
-                            </select>
+                            <div className="tk-custom-select">
+                              <button
+                                type="button"
+                                className="tk-custom-select-trigger"
+                                onClick={() => setOpenDropdown((d) => (d === 'problem' ? null : 'problem'))}
+                                aria-expanded={openDropdown === 'problem'}
+                              >
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {reg.problem}
+                                </span>
+                                <ChevronDown size={15} style={{ flexShrink: 0, transition: 'transform 0.15s', transform: openDropdown === 'problem' ? 'rotate(180deg)' : 'none' }} />
+                              </button>
+                              {openDropdown === 'problem' && (
+                                <div className="tk-custom-select-menu" role="listbox">
+                                  {TRACKS_DATA.find((t) => t.name === reg.track)?.problems.map((p) => (
+                                    <button
+                                      key={p.title}
+                                      type="button"
+                                      role="option"
+                                      aria-selected={reg.problem === p.title}
+                                      className={`tk-custom-select-option${reg.problem === p.title ? ' selected' : ''}`}
+                                      onClick={() => {
+                                        updateReg('problem', p.title);
+                                        setOpenDropdown(null);
+                                      }}
+                                    >
+                                      {p.title}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           </label>
                           {(() => {
                             const activeProb = TRACKS_DATA.find((t) => t.name === reg.track)?.problems.find((p) => p.title === reg.problem);
@@ -1647,7 +1774,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                               <b style={{ color: '#071A30', display: 'block', marginBottom: '8px', fontSize: '13px' }}>
                                 Member {idx + 2} Details *
                               </b>
-                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                              <div className="member-fields-grid">
                                 <input
                                   placeholder="Full Name *"
                                   value={additionalMembers[idx].name}
@@ -1662,9 +1789,13 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                                   required
                                 />
                                 <input
-                                  placeholder="Phone Number *"
+                                  type="tel"
+                                  inputMode="numeric"
+                                  maxLength={10}
+                                  pattern="\d{10}"
+                                  placeholder="10-Digit Phone *"
                                   value={additionalMembers[idx].phone}
-                                  onChange={(e) => updateMember(idx, 'phone', e.target.value)}
+                                  onChange={(e) => updateMember(idx, 'phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
                                   required
                                 />
                                 <input
@@ -1732,19 +1863,20 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                           </div>
 
                           <label
+                            className="tk-terms-consent"
                             style={{
                               display: 'flex',
                               alignItems: 'flex-start',
-                              gap: '10px',
-                              marginTop: '12px',
-                              padding: '12px 14px',
-                              borderRadius: '12px',
+                              gap: '8px',
+                              marginTop: '8px',
+                              padding: '9px 11px',
+                              borderRadius: '10px',
                               background: '#FAF0E4',
                               border: '1px solid #EADDCF',
-                              fontSize: '12.5px',
+                              fontSize: '11px',
                               color: '#071A30',
                               cursor: 'pointer',
-                              lineHeight: 1.45,
+                              lineHeight: 1.35,
                             }}
                           >
                             <input
@@ -1818,7 +1950,8 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                 {formError && (
                   <div
                     role="alert"
-                    style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '10px 14px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 600, marginTop: '16px' }}
+                    title={formError}
+                    style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '9px 12px', borderRadius: '10px', fontSize: '12px', fontWeight: 600, marginTop: '14px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
                   >
                     {formError}
                   </div>

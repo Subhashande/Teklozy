@@ -58,6 +58,7 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
+  const [githubProfileUrl, setGithubProfileUrl] = useState('');
   const [college, setCollege] = useState('');
   const [degree, setDegree] = useState('B.Tech');
   const [branch, setBranch] = useState('Computer Science');
@@ -140,11 +141,26 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
   if (!isOpen) return null;
 
   // Step navigation validation
+  const isValidGithubUrl = (url: string): boolean => {
+    const trimmed = url.trim();
+    return /^https?:\/\/(www\.)?github\.com\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?(\/[A-Za-z0-9_.-]+)*\/?$/i.test(
+      trimmed
+    );
+  };
+
   const validateStep = (step: number): boolean => {
     setErrorMessage('');
     if (step === 1) {
-      if (!fullName.trim() || !email.trim() || !phone.trim() || !college.trim()) {
-        setErrorMessage('Please complete all required personal details (Name, Email, Phone, College).');
+      if (!fullName.trim() || !email.trim() || !phone.trim() || !college.trim() || !githubProfileUrl.trim()) {
+        setErrorMessage('Please complete all required personal details (Name, Email, Phone, GitHub URL, College).');
+        return false;
+      }
+      if (!/^\d{10}$/.test(phone)) {
+        setErrorMessage('Please enter a valid 10-digit phone number (numbers only).');
+        return false;
+      }
+      if (!isValidGithubUrl(githubProfileUrl)) {
+        setErrorMessage('Please enter a valid GitHub profile URL (e.g. https://github.com/username).');
         return false;
       }
     } else if (step === 2) {
@@ -280,6 +296,37 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
       return;
     }
 
+    if (!/^\d{10}$/.test(phone)) {
+      setErrorMessage('Please enter a valid 10-digit phone number (numbers only).');
+      return;
+    }
+    if (!isValidGithubUrl(githubProfileUrl)) {
+      setErrorMessage('Please enter a valid GitHub profile URL (e.g. https://github.com/username).');
+      return;
+    }
+
+    const titledProjects: ApplicantProject[] = projects
+      .map((p, idx) =>
+        idx === 0 && (!p.githubUrl?.trim() || p.githubUrl === 'https://github.com/example/student-dashboard')
+          ? { ...p, githubUrl: githubProfileUrl.trim() }
+          : p
+      )
+      .filter((p) => p.title.trim());
+
+    const normalizedProjects: ApplicantProject[] =
+      titledProjects.length > 0
+        ? titledProjects
+        : [
+            {
+              title: 'GitHub Profile',
+              description: 'Primary applicant GitHub profile',
+              technologies: '',
+              type: 'Individual',
+              githubUrl: githubProfileUrl.trim(),
+              liveDemoUrl: '',
+            },
+          ];
+
     setIsSubmitting(true);
     setErrorMessage('');
 
@@ -310,7 +357,7 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
         learningGoals: learningGoals.trim() || 'Grow technical and collaboration skills.',
         expectedContributions: expectedContributions.trim() || 'Active participation in sprint projects.',
         skills,
-        projects: projects.filter((p) => p.title.trim()),
+        projects: normalizedProjects,
         hackathonExperience,
         communityExperience: communityExperience.trim() || undefined,
         leadershipExperience: leadershipExperience.trim() || undefined,
@@ -352,7 +399,10 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-sky-100 flex flex-col font-manrope overflow-hidden my-auto">
+      <div
+        className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-sky-100 flex flex-col overflow-hidden my-auto"
+        style={{ fontFamily: "'Roboto', sans-serif" }}
+      >
         {/* Modal Header */}
         <div className="shrink-0 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between">
           <div>
@@ -511,9 +561,9 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                     </h3>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-4 text-xs sm:text-sm">
+                    <div className="col-span-2 sm:col-span-1">
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
                         Full Name *
                       </label>
                       <input
@@ -522,12 +572,12 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="e.g. Priyanshu Roy"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                    <div className="col-span-2 sm:col-span-1">
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
                         Email Address *
                       </label>
                       <input
@@ -536,38 +586,41 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="priyanshu@college.edu"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                        Phone Number *
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
+                        Phone (10 Digits) *
                       </label>
                       <input
                         type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        pattern="\d{10}"
                         required
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+91 98765 43210"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="9876543210"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                        Date of Birth (Optional)
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
+                        Date of Birth
                       </label>
                       <input
                         type="date"
                         value={dateOfBirth}
                         onChange={(e) => setDateOfBirth(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
 
-                    <div className="sm:col-span-2">
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                    <div className="col-span-2">
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
                         College / University *
                       </label>
                       <input
@@ -576,19 +629,19 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                         value={college}
                         onChange={(e) => setCollege(e.target.value)}
                         placeholder="e.g. National Institute of Technology, Warangal"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                        Degree & Department / Branch
+                    <div className="col-span-2 sm:col-span-1">
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
+                        Degree & Branch
                       </label>
                       <div className="grid grid-cols-2 gap-2">
                         <select
                           value={degree}
                           onChange={(e) => setDegree(e.target.value)}
-                          className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white"
+                          className="px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl border border-slate-200 bg-white"
                         >
                           <option value="B.Tech">B.Tech / B.E.</option>
                           <option value="BCA">BCA / B.Sc</option>
@@ -601,20 +654,20 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                           value={branch}
                           onChange={(e) => setBranch(e.target.value)}
                           placeholder="CSE / IT / ECE"
-                          className="px-3 py-2.5 rounded-xl border border-slate-200"
+                          className="px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl border border-slate-200"
                         />
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                        Academic Year & Graduation
+                    <div className="col-span-2 sm:col-span-1">
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
+                        Year & Graduation
                       </label>
                       <div className="grid grid-cols-2 gap-2">
                         <select
                           value={currentYear}
                           onChange={(e) => setCurrentYear(e.target.value)}
-                          className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white"
+                          className="px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl border border-slate-200 bg-white"
                         >
                           <option value="1st Year">1st Year</option>
                           <option value="2nd Year">2nd Year</option>
@@ -627,13 +680,27 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                           value={graduationYear}
                           onChange={(e) => setGraduationYear(e.target.value)}
                           placeholder="e.g. 2028"
-                          className="px-3 py-2.5 rounded-xl border border-slate-200"
+                          className="px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl border border-slate-200"
                         />
                       </div>
                     </div>
 
-                    <div className="sm:col-span-2">
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                    <div className="col-span-2 sm:col-span-1">
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
+                        GitHub Profile URL *
+                      </label>
+                      <input
+                        type="url"
+                        required
+                        value={githubProfileUrl}
+                        onChange={(e) => setGithubProfileUrl(e.target.value)}
+                        placeholder="https://github.com/username"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                      />
+                    </div>
+
+                    <div className="col-span-2 sm:col-span-1">
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
                         Current City & State
                       </label>
                       <input
@@ -641,7 +708,7 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                         value={location}
                         onChange={(e) => setLocation(e.target.value)}
                         placeholder="e.g. Hyderabad, Telangana"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
                   </div>
@@ -658,60 +725,60 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                     </h3>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-4 text-xs sm:text-sm">
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
                         Current Course
                       </label>
                       <input
                         type="text"
                         value={currentCourse}
                         onChange={(e) => setCurrentCourse(e.target.value)}
-                        placeholder="e.g. Bachelor of Technology in CS"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        placeholder="e.g. B.Tech in CS"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                        Academic Specialization (if any)
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
+                        Specialization
                       </label>
                       <input
                         type="text"
                         value={specialization}
                         onChange={(e) => setSpecialization(e.target.value)}
-                        placeholder="e.g. Artificial Intelligence, Cloud, Design"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        placeholder="e.g. AI, Cloud"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                        Relevant Coursework Completed
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
+                        Coursework
                       </label>
                       <input
                         type="text"
                         value={relevantCoursework}
                         onChange={(e) => setRelevantCoursework(e.target.value)}
-                        placeholder="e.g. Algorithms, Web Tech, Database Systems"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        placeholder="e.g. DSA, DBMS"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                        CGPA or Percentage (Optional)
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
+                        CGPA / % (Opt.)
                       </label>
                       <input
                         type="text"
                         value={cgpaOrPercentage}
                         onChange={(e) => setCgpaOrPercentage(e.target.value)}
-                        placeholder="e.g. 8.4 / 10 or 82%"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        placeholder="e.g. 8.4 or 82%"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
 
-                    <div className="sm:col-span-2">
+                    <div className="col-span-2">
                       <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
                         Academic Coursework Projects Summary
                       </label>
@@ -720,11 +787,11 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                         value={academicProjectsSummary}
                         onChange={(e) => setAcademicProjectsSummary(e.target.value)}
                         placeholder="Highlight 1 or 2 projects built as part of your lab or coursework..."
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
 
-                    <div className="sm:col-span-2">
+                    <div className="col-span-2">
                       <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
                         Relevant Certifications / Online Courses
                       </label>
@@ -733,7 +800,7 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                         value={certifications}
                         onChange={(e) => setCertifications(e.target.value)}
                         placeholder="e.g. CS50x, Coursera Deep Learning, AWS Cloud Practitioner"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0088E0]"
                       />
                     </div>
                   </div>
@@ -1148,35 +1215,37 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                   </div>
 
                   <div className="space-y-4 text-xs sm:text-sm">
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                        How many hours per week can you actively dedicate to club sprints?
-                      </label>
-                      <select
-                        value={hoursPerWeek}
-                        onChange={(e) => setHoursPerWeek(e.target.value)}
-                        className="w-full p-2.5 rounded-xl border border-slate-200 bg-white"
-                      >
-                        <option value="2–4 hours/week">2–4 hours/week (Standard track)</option>
-                        <option value="4–6 hours/week">4–6 hours/week (Active builder track)</option>
-                        <option value="8+ hours/week">8+ hours/week (Intensive sprint lead track)</option>
-                      </select>
-                    </div>
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
+                          Hours / Week
+                        </label>
+                        <select
+                          value={hoursPerWeek}
+                          onChange={(e) => setHoursPerWeek(e.target.value)}
+                          className="w-full p-2 sm:p-2.5 rounded-xl border border-slate-200 bg-white"
+                        >
+                          <option value="2–4 hours/week">2–4 hrs/wk (Standard)</option>
+                          <option value="4–6 hours/week">4–6 hrs/wk (Builder)</option>
+                          <option value="8+ hours/week">8+ hrs/wk (Lead)</option>
+                        </select>
+                      </div>
 
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                        Preferred Work Mode
-                      </label>
-                      <select
-                        value={workModePreference}
-                        onChange={(e) => setWorkModePreference(e.target.value)}
-                        className="w-full p-2.5 rounded-xl border border-slate-200 bg-white"
-                      >
-                        <option value="Hybrid (Online sync + Meetups)">
-                          Hybrid (Online Discord sync + Meetups)
-                        </option>
-                        <option value="100% Online Remote">100% Online Remote</option>
-                      </select>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1 whitespace-nowrap">
+                          Work Mode
+                        </label>
+                        <select
+                          value={workModePreference}
+                          onChange={(e) => setWorkModePreference(e.target.value)}
+                          className="w-full p-2 sm:p-2.5 rounded-xl border border-slate-200 bg-white"
+                        >
+                          <option value="Hybrid (Online sync + Meetups)">
+                            Hybrid (Sync + Meetups)
+                          </option>
+                          <option value="100% Online Remote">100% Online Remote</option>
+                        </select>
+                      </div>
                     </div>
 
                     <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
@@ -1229,6 +1298,9 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
                         <span className="font-bold text-slate-900 block">Personal & Academics</span>
                         <span className="text-slate-600 block mt-0.5">
                           {fullName} • {email} • {phone}
+                        </span>
+                        <span className="text-slate-500 block truncate">
+                          {githubProfileUrl}
                         </span>
                         <span className="text-slate-500 block">
                           {college} ({degree} - {branch}, {currentYear})

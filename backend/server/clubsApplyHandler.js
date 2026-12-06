@@ -33,7 +33,7 @@ function validateClubApplicationPayload(body) {
   }
   if (!String(body.fullName || '').trim()) errors.push('Full Name is required.');
   if (!emailRegex.test(String(body.email || '').trim())) errors.push('Valid email address is required.');
-  if (String(body.phone || '').replace(/\D/g, '').length < 10) errors.push('Valid 10-digit phone number is required.');
+  if (!/^\d{10}$/.test(String(body.phone || '').replace(/\D/g, ''))) errors.push('Valid 10-digit phone number is required.');
   if (!String(body.college || '').trim()) errors.push('College / Institution is required.');
   if (!String(body.degree || '').trim()) errors.push('Degree is required.');
   if (!String(body.branch || '').trim()) errors.push('Branch / Department is required.');

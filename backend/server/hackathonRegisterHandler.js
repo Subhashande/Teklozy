@@ -18,14 +18,18 @@ function validateRegistrationPayload(body) {
   const errors = [];
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+  const hasNonAscii = (v) => /[^\x20-\x7E]/.test(String(v || ''));
+  const leaderEmail = String(body.email || '').trim().toLowerCase();
+  const leaderPhone = String(body.phone || '').replace(/\D/g, '');
+
   if (!body || typeof body !== 'object') {
     return ['Invalid request body.'];
   }
-  if (!String(body.fullName || '').trim()) errors.push('Team Leader full name is required.');
-  if (!emailRegex.test(String(body.email || '').trim())) errors.push('Valid Team Leader email is required.');
-  if (String(body.phone || '').replace(/\D/g, '').length < 10) errors.push('Valid 10-digit Team Leader phone number is required.');
-  if (!String(body.college || '').trim()) errors.push('Team Leader college name is required.');
-  if (!String(body.teamName || '').trim()) errors.push('Team name is required.');
+  if (!String(body.fullName || '').trim() || hasNonAscii(body.fullName)) errors.push('Team Leader full name is required (no emojis).');
+  if (!emailRegex.test(leaderEmail) || hasNonAscii(leaderEmail)) errors.push('Valid Team Leader email is required.');
+  if (!/^\d{10}$/.test(leaderPhone)) errors.push('Valid 10-digit Team Leader phone number is required.');
+  if (!String(body.college || '').trim() || hasNonAscii(body.college)) errors.push('Team Leader college name is required (no emojis).');
+  if (!String(body.teamName || '').trim() || hasNonAscii(body.teamName)) errors.push('Team name is required (no emojis).');
 
   const teamSize = Number(body.teamSize);
   if (!Number.isInteger(teamSize) || teamSize < 2 || teamSize > 4) {
@@ -50,13 +54,24 @@ function validateRegistrationPayload(body) {
     errors.push(`Details for all ${teamSize - 1} additional team members are required.`);
   }
 
+  const seenEmails = new Set([leaderEmail]);
+  const seenPhones = new Set([leaderPhone]);
+
   for (let i = 0; i < Math.max(0, teamSize - 1); i++) {
     const m = members[i] || {};
     const num = i + 2;
-    if (!String(m.name || '').trim()) errors.push(`Member ${num} full name is required.`);
-    if (!emailRegex.test(String(m.email || '').trim())) errors.push(`Member ${num} valid email is required.`);
-    if (String(m.phone || '').replace(/\D/g, '').length < 10) errors.push(`Member ${num} valid 10-digit phone is required.`);
-    if (!String(m.college || '').trim()) errors.push(`Member ${num} college name is required.`);
+    const mEmail = String(m.email || '').trim().toLowerCase();
+    const mPhone = String(m.phone || '').replace(/\D/g, '');
+    if (!String(m.name || '').trim() || hasNonAscii(m.name)) errors.push(`Member ${num} full name is required (no emojis).`);
+    if (!emailRegex.test(mEmail) || hasNonAscii(mEmail)) errors.push(`Member ${num} valid email is required.`);
+    else if (seenEmails.has(mEmail)) errors.push(`Member ${num} email must be unique across all team members.`);
+    seenEmails.add(mEmail);
+
+    if (!/^\d{10}$/.test(mPhone)) errors.push(`Member ${num} valid 10-digit phone is required.`);
+    else if (seenPhones.has(mPhone)) errors.push(`Member ${num} phone number must be unique across all team members.`);
+    seenPhones.add(mPhone);
+
+    if (!String(m.college || '').trim() || hasNonAscii(m.college)) errors.push(`Member ${num} college name is required (no emojis).`);
   }
 
   return errors;

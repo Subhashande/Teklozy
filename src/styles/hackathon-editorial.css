@@ -1103,7 +1103,200 @@ button:hover,.pill-button:hover{transform:translateY(-2px)}
 @media (min-width:641px){.tk-cred-primary-action{flex:none}}
 @media (max-width:640px){.compact-success .tk-cred-action-row{flex-wrap:wrap}}
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .registration-summary,
   .registration-summary.summary-step-0,
-  .registration-summary.summary-step-1 { display: none; }
+  .registration-summary.summary-step-1 { display: none !important; }
+}
+
+.registration-modal,
+.registration-modal input,
+.registration-modal select,
+.registration-modal textarea,
+.registration-modal button,
+.registration-modal label,
+.registration-modal h2,
+.registration-modal h3,
+.registration-modal p,
+.registration-modal span {
+  font-family: 'Roboto', sans-serif;
+}
+
+.registration-fields.tk-two-col-mobile {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 12px 14px !important;
+}
+
+.registration-fields.tk-two-col-mobile > .full-field {
+  grid-column: 1 / -1 !important;
+}
+
+.registration-fields.tk-two-col-mobile > label {
+  min-width: 0;
+}
+
+.member-fields-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 10px !important;
+}
+
+.member-fields-grid > input {
+  min-width: 0;
+}
+
+.tk-custom-select {
+  position: relative;
+  width: 100%;
+}
+
+.tk-custom-select-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid #ded5ca;
+  background: #fff;
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #172436;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.tk-custom-select-trigger:focus {
+  outline: none;
+  border-color: #3979b5;
+  box-shadow: 0 0 0 3px #3979b51a;
+}
+
+.tk-custom-select-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: #fff;
+  border: 1px solid #dfd0bf;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(7, 26, 48, 0.14);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tk-custom-select-option {
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #172436;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+
+.tk-custom-select-option:hover {
+  background: #f5efe6;
+}
+
+.tk-custom-select-option.selected {
+  background: #0c2743;
+  color: #fff;
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .registration-modal {
+    padding: 14px 12px;
+    border-radius: 20px;
+    max-height: 95dvh;
+  }
+  .registration-head {
+    margin-bottom: 4px;
+  }
+  .stepper {
+    margin: 10px 0 12px !important;
+  }
+  .payment-review {
+    padding: 12px 13px !important;
+  }
+  .review-line {
+    padding: 5px 0 !important;
+    font-size: 11px !important;
+  }
+  .fee-breakdown {
+    margin-top: 8px !important;
+    padding: 8px 10px !important;
+    gap: 4px !important;
+  }
+  .fee-breakdown > div {
+    font-size: 11px !important;
+  }
+  .fee-total {
+    padding-top: 6px !important;
+    margin-top: 2px !important;
+  }
+  .fee-total strong {
+    font-size: 18px !important;
+  }
+  .secure-note {
+    margin-top: 8px !important;
+    padding: 7px 10px !important;
+    font-size: 10px !important;
+    line-height: 1.35 !important;
+  }
+  .registration-actions {
+    margin-top: 12px !important;
+    gap: 8px !important;
+  }
+  .registration-actions .pill-button,
+  .registration-actions .back-button {
+    padding: 10px 16px !important;
+    font-size: 12px !important;
+  }
+  .registration-foot {
+    margin-top: 8px !important;
+  }
+  .registration-fields.tk-two-col-mobile {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 10px 8px !important;
+  }
+  .registration-fields.tk-two-col-mobile > .full-field {
+    grid-column: 1 / -1 !important;
+  }
+  .registration-fields.tk-two-col-mobile label {
+    font-size: 11px;
+    font-weight: 700;
+    gap: 5px;
+    min-width: 0;
+  }
+  .registration-fields.tk-two-col-mobile input,
+  .registration-fields.tk-two-col-mobile select,
+  .registration-fields.tk-two-col-mobile textarea {
+    padding: 9px 10px;
+    font-size: 12.5px;
+    border-radius: 10px;
+    min-width: 0;
+  }
+  .member-fields-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+  .stage-intro {
+    gap: 10px;
+    margin-bottom: 10px !important;
+  }
+  .stage-intro h3 {
+    font-size: 18px;
+  }
 }
