@@ -67,7 +67,7 @@ describe('Teklozy Hackathon 2026 Unified Tabs & Updates Quality Gate', () => {
     assert.match(redesignCode, /2 members –/);
     assert.match(redesignCode, /3 members –/);
     assert.match(redesignCode, /4 members –/);
-    assert.match(redesignCode, /totalFee\s*=\s*reg\.teamSize\s*\*\s*150/);
+    assert.match(redesignCode, /totalFee\s*=\s*reg\.teamSize\s*\*\s*149/);
   });
 
   test('5. COLLABORATION SECTION REMOVED: No community-gallery, Ideas are better when shared, or Different minds', () => {

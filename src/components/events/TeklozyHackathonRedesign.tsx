@@ -208,7 +208,7 @@ const FAQS_DATA = [
   ],
   [
     'What is the registration fee and how is it calculated?',
-    'The registration fee is strictly ₹150 per participant. It is calculated dynamically: 2 members = ₹300, 3 members = ₹450, and 4 members = ₹600. This covers 24-hour venue access, meals, snacks, high-speed Wi-Fi, mentorship, official certificates, and physical merchandise.',
+    'The registration fee is strictly ₹149 per participant. It is calculated dynamically: 2 members = ₹298, 3 members = ₹447, and 4 members = ₹596. This covers 24-hour venue access, meals, snacks, high-speed Wi-Fi, mentorship, official certificates, and physical merchandise.',
   ],
   [
     'Is the hackathon online or offline?',
@@ -283,6 +283,145 @@ function Countdown() {
           <span>{l}</span>
         </div>
       ))}
+    </div>
+  );
+}
+
+const EARLY_BIRD_DURATION_MS = 48 * 60 * 60 * 1000;
+const EARLY_BIRD_STORAGE_KEY = 'teklozy-early-bird-expiry-v1';
+
+function getEarlyBirdExpiry(): number {
+  if (typeof window === 'undefined') return Date.now() + EARLY_BIRD_DURATION_MS;
+  const existing = Number(window.localStorage.getItem(EARLY_BIRD_STORAGE_KEY));
+  if (Number.isFinite(existing) && existing > Date.now()) return existing;
+  const next = Date.now() + EARLY_BIRD_DURATION_MS;
+  window.localStorage.setItem(EARLY_BIRD_STORAGE_KEY, String(next));
+  return next;
+}
+
+function getEarlyBirdTimeLeft(expiry: number) {
+  const total = Math.max(0, expiry - Date.now());
+  return {
+    days: Math.floor(total / 86_400_000),
+    hours: Math.floor((total % 86_400_000) / 3_600_000),
+    minutes: Math.floor((total % 3_600_000) / 60_000),
+    seconds: Math.floor((total % 60_000) / 1_000),
+  };
+}
+
+function EarlyBirdPopup({
+  onClose,
+  onRegister,
+}: {
+  onClose: () => void;
+  onRegister: () => void;
+}) {
+  const [expiry] = useState(getEarlyBirdExpiry);
+  const [time, setTime] = useState(() => getEarlyBirdTimeLeft(expiry));
+  const [mobile, setMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 640px)').matches : false
+  );
+
+  useEffect(() => {
+    const id = window.setInterval(() => setTime(getEarlyBirdTimeLeft(expiry)), 1000);
+    return () => window.clearInterval(id);
+  }, [expiry]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const previousRootOverflow = root.style.overflow;
+    const previousBodyOverflow = body.style.overflow;
+    const previousBodyPosition = body.style.position;
+    const previousBodyTop = body.style.top;
+    const previousBodyWidth = body.style.width;
+
+    root.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.width = '100%';
+
+    return () => {
+      root.style.overflow = previousRootOverflow;
+      body.style.overflow = previousBodyOverflow;
+      body.style.position = previousBodyPosition;
+      body.style.top = previousBodyTop;
+      body.style.width = previousBodyWidth;
+      window.scrollTo(0, scrollY);
+    };
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 640px)');
+    const update = () => setMobile(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  return (
+    <div className="tk-early-bird-backdrop" onClick={onClose}>
+      <section
+        className={`tk-offer-stage ${mobile ? 'tk-offer-stage--mobile' : 'tk-offer-stage--desktop'}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Teklozy early bird registration offer"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <img
+          className="tk-offer-artwork"
+          src={mobile ? '/assets/early-bird-mobile-card.webp' : '/assets/early-bird-desktop-card.webp'}
+          alt="Early Bird offer: Register now at ₹149 per person"
+          draggable={false}
+        />
+
+        {!mobile && <div className="tk-logo-mask tk-logo-mask--desktop" aria-hidden="true" />}
+
+        <div
+          className={`tk-countdown-live ${mobile ? 'tk-countdown-live--mobile' : 'tk-countdown-live--desktop'}`}
+          aria-live="polite"
+          aria-label="Offer countdown"
+        >
+          {[
+            ['Days', time.days],
+            ['Hours', time.hours],
+            ['Minutes', time.minutes],
+            ['Seconds', time.seconds],
+          ].map(([label, value]) => (
+            <div className="tk-countdown-cell" key={label}>
+              <strong>{pad(Number(value))}</strong>
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+
+        <button
+          className="tk-hotspot tk-hotspot--close"
+          type="button"
+          onClick={onClose}
+          aria-label="Close early bird offer"
+          title="Close"
+        />
+
+        <button
+          className="tk-hotspot tk-hotspot--register"
+          type="button"
+          onClick={onRegister}
+          aria-label="Register for the hackathon"
+          title="Register Now"
+        />
+      </section>
     </div>
   );
 }
@@ -377,6 +516,8 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
     { name: '', email: '', phone: '', college: '', department: '', year: '3rd Year', github: '', linkedin: '' },
   ]);
 
+  const [earlyBirdOpen, setEarlyBirdOpen] = useState(false);
+  const HACKATHON_REGISTRATIONS_CLOSED = true;
   const [openDropdown, setOpenDropdown] = useState<'year' | 'teamSize' | 'track' | 'problem' | null>(null);
 
   const sanitizeNoEmoji = (val: string): string =>
@@ -400,9 +541,13 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
     });
   };
 
-  const totalFee = reg.teamSize * 150;
+  const totalFee = reg.teamSize * 149;
 
   const openRegistration = async (preselectedTrack?: string, preselectedProblem?: string) => {
+    if (HACKATHON_REGISTRATIONS_CLOSED) {
+      setDialog('Teklozy Hackathon 2026 has been postponed. Registrations are currently closed and updated dates will be announced soon.');
+      return;
+    }
     setStep(0);
     setRegDone(false);
     setTermsAccepted(false);
@@ -723,7 +868,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
           </p>
           <div className="hero-ctas">
             <button className="pill-button pale" onClick={() => openRegistration()}>
-              Register now <ArrowUpRight />
+              {HACKATHON_REGISTRATIONS_CLOSED ? 'Registrations Closed (Postponed)' : <>Register now <ArrowUpRight /></>}
             </button>
             <button
               className="pill-button outline"
@@ -808,7 +953,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                 </div>
                 <div className="tk-overview-stat">
                   <small>TEAM &amp; FEE</small>
-                  <b>2–4 Members · <span className="tk-price"><span className="rupee">₹</span>150</span>/person</b>
+                  <b>2–4 Members · <span className="tk-price"><span className="rupee">₹</span>149</span>/person</b>
                 </div>
               </div>
 
@@ -1375,7 +1520,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
             <Countdown />
           </div>
           <button className="sidebar-register" onClick={() => openRegistration()}>
-            Register for Hackathon <ArrowUpRight size={17} />
+            {HACKATHON_REGISTRATIONS_CLOSED ? 'Registrations Closed (Postponed)' : <>Register for Hackathon <ArrowUpRight size={17} /></>}
           </button>
           <div className="sidebar-stat">
             <span>Registration deadline</span>
@@ -1399,20 +1544,20 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
           </div>
           <div className="sidebar-stat">
             <span>Entry fee</span>
-            <b><span className="tk-price"><span className="rupee">₹</span>150</span> / participant</b>
+            <b><span className="tk-price"><span className="rupee">₹</span>149</span> / participant</b>
           </div>
           <div className="sidebar-stat">
             <span>Location</span>
             <b style={{ textAlign: 'right' }}>Chalapathi Institute, Guntur</b>
           </div>
           <div className="sidebar-fee-breakdown">
-            <span>2 members – <b className="tk-price"><span className="rupee">₹</span>300</b></span>
-            <span>3 members – <b className="tk-price"><span className="rupee">₹</span>450</b></span>
-            <span>4 members – <b className="tk-price"><span className="rupee">₹</span>600</b></span>
+            <span>2 members – <b className="tk-price"><span className="rupee">₹</span>298</b></span>
+            <span>3 members – <b className="tk-price"><span className="rupee">₹</span>447</b></span>
+            <span>4 members – <b className="tk-price"><span className="rupee">₹</span>596</b></span>
           </div>
           <div className="sidebar-note">
             <ShieldCheck size={16} />
-            <span>Dynamic calculation at <span className="tk-price"><span className="rupee">₹</span>150</span> per participant. Secure Razorpay checkout.</span>
+            <span>Dynamic calculation at <span className="tk-price"><span className="rupee">₹</span>149</span> per participant. Secure Razorpay checkout.</span>
           </div>
         </aside>
       </section>
@@ -1646,7 +1791,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                                 aria-expanded={openDropdown === 'teamSize'}
                               >
                                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {reg.teamSize} members – ₹{reg.teamSize * 150}
+                                  {reg.teamSize} members – ₹{reg.teamSize * 149}
                                 </span>
                                 <ChevronDown size={15} style={{ flexShrink: 0, transition: 'transform 0.15s', transform: openDropdown === 'teamSize' ? 'rotate(180deg)' : 'none' }} />
                               </button>
@@ -1664,7 +1809,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                                         setOpenDropdown(null);
                                       }}
                                     >
-                                      {sz} members – ₹{sz * 150}
+                                      {sz} members – ₹{sz * 149}
                                     </button>
                                   ))}
                                 </div>
@@ -1845,7 +1990,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
 
                           <div className="fee-breakdown">
                             <div>
-                              <span>Registration Fee (<span className="rupee">₹</span>150 × {reg.teamSize})</span>
+                              <span>Registration Fee (<span className="rupee">₹</span>149 × {reg.teamSize})</span>
                               <b><span className="rupee">₹</span>{totalFee}</b>
                             </div>
                             <div>
@@ -1920,7 +2065,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
                     <div className="summary-price">
                       <span>SQUAD REGISTRATION</span>
                       <strong><span className="rupee">₹</span>{totalFee}</strong>
-                      <small><span className="rupee">₹</span>150 per participant</small>
+                      <small><span className="rupee">₹</span>149 per participant</small>
                     </div>
                     <div className="summary-includes">
                       <b>Included in your registration</b>
@@ -2152,12 +2297,25 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
         </div>
       )}
 
+      {/* EARLY BIRD PROMO POPUP */}
+      {earlyBirdOpen && !regOpen && (
+        <EarlyBirdPopup
+          onClose={() => setEarlyBirdOpen(false)}
+          onRegister={() => {
+            setEarlyBirdOpen(false);
+            void openRegistration();
+          }}
+        />
+      )}
+
       {/* MOBILE STICKY BOTTOM REGISTRATION BAR */}
       <div className={`tk-mobile-sticky-bar ${showMobileStickyBar ? 'visible' : ''}`} role="region" aria-label="Quick registration">
         <div className="tk-mobile-sticky-info">
           <b><span className="tk-price"><span className="rupee">₹</span>50,000</span> in prizes</b>
           <span>
-            {Math.max(0, Math.floor((new Date('2026-12-19T09:00:00+05:30').getTime() - Date.now()) / 86400000))} days left to register
+            {HACKATHON_REGISTRATIONS_CLOSED
+              ? 'Postponed — Registrations closed'
+              : `${Math.max(0, Math.floor((new Date('2026-12-19T09:00:00+05:30').getTime() - Date.now()) / 86400000))} days left to register`}
           </span>
         </div>
         <button
@@ -2165,7 +2323,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
           className="tk-mobile-sticky-btn"
           onClick={() => openRegistration()}
         >
-          Register <ArrowUpRight size={15} />
+          {HACKATHON_REGISTRATIONS_CLOSED ? 'Closed' : <>Register <ArrowUpRight size={15} /></>}
         </button>
       </div>
     </div>

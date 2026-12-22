@@ -31,7 +31,7 @@ export const HACKATHON_TERMS: TermsSection[] = [
       'The team leader creates a Teklozy account, registers the whole team, and is the only person who pays. Teammates do not need separate accounts.',
       'Only one registration is allowed per Teklozy account and per email address. Duplicate registrations from the same account or email are not permitted.',
       'The leader confirms that teammates agreed to share their name, email, phone number, and college for this event.',
-      'The fee is ₹150 per participant (2 members = ₹300, 3 = ₹450, 4 = ₹600). The leader pays the whole amount in one payment.',
+      'The fee is ₹149 per participant (2 members = ₹298, 3 = ₹447, 4 = ₹596). The leader pays the whole amount in one payment.',
       'Payment is made through Razorpay\'s secure checkout. Card, UPI, and bank details are processed by Razorpay and are never stored by Teklozy.',
       'Your place is confirmed only after Teklozy confirms the payment directly with Razorpay. If you are charged without receiving a Pass ID, refresh the page or contact teklozy@gmail.com with your Razorpay Payment ID.',
       'Team details can be changed until payment is made. After payment, contact the organisers to request changes.',

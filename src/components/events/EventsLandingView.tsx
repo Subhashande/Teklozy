@@ -146,7 +146,7 @@ export const EventsLandingView: React.FC<EventsLandingViewProps> = ({
                 }}
                 className="px-8 py-3.5 rounded-full bg-[#0088E0] hover:bg-[#0077CC] text-white font-extrabold text-sm sm:text-base shadow-md hover:shadow-sky-300/50 transition-all flex items-center gap-2.5 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
               >
-                <span>{isRegistered ? 'View Pass' : 'Register Now'}</span>
+                <span>{isRegistered ? 'View Pass' : hackathon.registrationStatus === 'Closed' ? 'Registrations Closed' : 'Register Now'}</span>
                 <ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" />
               </button>
             </div>

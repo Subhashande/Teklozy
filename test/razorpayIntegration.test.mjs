@@ -60,7 +60,7 @@ describe('Razorpay Standard Checkout & Launch Security Integration', () => {
     });
   });
 
-  it('3. Server computes fee (teamSize * 15000 paise) and ignores spoofed client amount', async () => {
+  it('3. Server computes fee (teamSize * 14900 paise) and ignores spoofed client amount', async () => {
     await withMockAuthFetch('user-99', 'student', async () => {
       let capturedPayload = null;
       const mockClient = {
@@ -85,7 +85,7 @@ describe('Razorpay Standard Checkout & Launch Security Integration', () => {
       assert.equal(res.statusCode, 200);
       assert.equal(res.body.ok, true);
       assert.equal(res.body.order_id, 'order_Test123456');
-      assert.equal(res.body.amount, 45000);
+      assert.equal(res.body.amount, 44700);
       assert.equal(res.body.currency, 'INR');
       assert.equal(capturedPayload.notes.user_id, 'user-99');
       assert.equal(capturedPayload.notes.event_id, 'teklozy-hackathon-2026');
@@ -171,7 +171,7 @@ describe('Razorpay Standard Checkout & Launch Security Integration', () => {
       orders: {
         fetch: async () => ({
           id: orderId,
-          amount: 30000,
+          amount: 29800,
           currency: 'INR',
           notes: { user_id: 'user-1', event_id: 'teklozy-hackathon-2026' },
         }),
@@ -194,7 +194,7 @@ describe('Razorpay Standard Checkout & Launch Security Integration', () => {
       razorpayClient: mockClient,
     });
     assert.equal(fullRes.valid, true);
-    assert.equal(capturedAmount, 30000);
+    assert.equal(capturedAmount, 29800);
   });
 
   it('8. Escapes spreadsheet formula injection (=, +, -, @) as plain text', () => {

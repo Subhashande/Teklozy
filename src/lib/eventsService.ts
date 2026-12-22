@@ -28,7 +28,7 @@ export const INITIAL_EVENTS: TeklozyEvent[] = [
     imageUrl: hackathonImg,
     rating: 5.0,
     difficulty: 'Moderate Level',
-    registrationStatus: 'Open',
+    registrationStatus: 'Closed',
     registrationDeadline: '15 December 2026, 11:59 PM IST',
     capacity: 250,
     currentRegistrations: 42,
@@ -69,7 +69,7 @@ export const INITIAL_EVENTS: TeklozyEvent[] = [
       'Teams must have between 2 to 4 registered participants.',
       'Mandatory attendance at the 12-hour intermediate evaluation milestone (Day 1, 11:30 PM).',
       'Final project code freeze and submission at the 24-hour mark (Day 2, 11:30 AM).',
-      'Registration fee of ₹150 per participant must be confirmed prior to check-in.',
+      'Registration fee of ₹149 per participant must be confirmed prior to check-in.',
       'Every team member must abide by the Teklozy Community Code of Conduct.',
     ],
     faqs: [
@@ -79,7 +79,7 @@ export const INITIAL_EVENTS: TeklozyEvent[] = [
       },
       {
         question: 'What is the registration fee?',
-        answer: 'The registration fee is ₹150 per participant (2 members = ₹300, 3 members = ₹450, 4 members = ₹600). Every participant receives merchandise and a verified certificate.',
+        answer: 'The registration fee is ₹149 per participant (2 members = ₹298, 3 members = ₹447, 4 members = ₹596). Every participant receives merchandise and a verified certificate.',
       },
       {
         question: 'Is the hackathon offline or hybrid?',

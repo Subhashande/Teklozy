@@ -130,7 +130,7 @@ export async function handleHackathonRegistration({ body, authHeader, env = proc
 
   const leaderEmail = String(verifiedUser.email || body.email).trim().toLowerCase();
   const teamSize = Number(body.teamSize);
-  const totalFee = teamSize * 150;
+  const totalFee = teamSize * 149;
 
   // 1. Duplicate registration check in Supabase (retry-safe for same Razorpay payment)
   const dupUrl = new URL(`${supabaseUrl}/rest/v1/hackathon_registrations`);

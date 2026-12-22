@@ -12,7 +12,6 @@ import { EventsPage } from './components/pages/EventsPage';
 import { ClubsPage } from './components/pages/ClubsPage';
 import { OpportunitiesPage } from './components/pages/OpportunitiesPage';
 import { TeklozyPreloader } from './components/ui/TeklozyPreloader';
-import { HackathonFloatingNotification } from './components/ui/HackathonFloatingNotification';
 import { useTeklozyJourney } from './hooks/useTeklozyJourney';
 import { completeOAuthCallback } from './lib/supabase';
 
@@ -419,11 +418,6 @@ export default function App() {
         <ContactUsModal
           isOpen={showContactModal}
           onClose={() => setShowContactModal(false)}
-        />
-
-        {/* 7. Floating Hackathon Notification Popup (Bottom-Right) */}
-        <HackathonFloatingNotification
-          onRegister={() => navigateToEvents('detail')}
         />
       </div>
     </>
