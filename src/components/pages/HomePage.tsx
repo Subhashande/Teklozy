@@ -568,7 +568,8 @@ const STACKED_AGENTS = [
   {
     id: 'support',
     name: 'Customer support agent',
-    channels: 'Website chat · WhatsApp · Email',
+    channels: 'Website chat · WhatsApp · Email · Voice',
+    product: 'AI Customer Support Platform',
     bg: 'bg-[#FDF0EB]',
     dot: 'bg-[#E86A42]',
     summary: 'Answers customers around the clock using your rules, and hands complex cases to your team.',
@@ -589,6 +590,7 @@ const STACKED_AGENTS = [
     id: 'documents',
     name: 'Document agent',
     channels: 'Email inbox · Shared drive · ERP',
+    product: 'Intelligent Document Processing Platform',
     bg: 'bg-[#E9F7F1]',
     dot: 'bg-[#0D9468]',
     summary: 'Reads invoices, forms and contracts, extracts key fields and checks them against your records.',
@@ -599,6 +601,7 @@ const STACKED_AGENTS = [
     id: 'knowledge',
     name: 'Knowledge assistant',
     channels: 'Team chat · Web app',
+    product: 'Enterprise Knowledge AI',
     bg: 'bg-[#EFEFFB]',
     dot: 'bg-[#5B64E6]',
     summary: 'Gives staff reliable answers from your own documents and policies, always with the source linked.',
@@ -1003,6 +1006,12 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact, onOpenCareerL
                 {/* Compact Mobile / Two-Column Desktop Body + Preview */}
                 <div className="grid grid-cols-1 items-center gap-4 p-4 sm:gap-8 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 lg:p-10">
                   <div>
+                    {'product' in agent && agent.product ? (
+                      <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#0A0D12]/10 bg-white/70 px-3 py-1 font-manrope text-[11.5px] font-semibold text-[#334155] sm:mb-4 sm:text-[12px]">
+                        <Layers className="h-3.5 w-3.5 text-[#0074D9]" strokeWidth={1.75} aria-hidden="true" />
+                        Product: {agent.product}
+                      </p>
+                    ) : null}
                     <p className="font-serif text-[20px] font-medium leading-[1.24] tracking-[-0.02em] text-[#0A0D12] sm:text-[32px] sm:leading-[1.2]">
                       {agent.summary}
                     </p>
