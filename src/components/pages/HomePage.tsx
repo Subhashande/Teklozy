@@ -559,7 +559,9 @@ const AI_SERVICES = [
 /** B. AI SaaS Products */
 const AI_SAAS_PRODUCTS = [
   'AI Agent Builder Platform',
+  'Enterprise Knowledge AI',
   'AI Customer Support Platform',
+  'Intelligent Document Processing Platform',
 ];
 
 const STACKED_AGENTS = [
@@ -920,7 +922,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact, onOpenCareerL
               </span>
             </h1>
             <p className="aiaas-enter aiaas-enter-2 mx-auto mt-4 sm:mt-5 max-w-[34rem] text-[15px] leading-[1.6] text-[#475569] sm:text-[18px]">
-              Teklozy builds AI solutions and agentic AI for businesses, develops custom software for clients and is building its own AI SaaS products.
+              Teklozy builds AI solutions and agentic AI for businesses, develops custom software for clients and creates its own AI SaaS products.
             </p>
             <div className="aiaas-enter aiaas-enter-3 mt-6 sm:mt-7 flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center sm:gap-3">
               <button
@@ -1313,7 +1315,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact, onOpenCareerL
                   AI SaaS Products
                 </h3>
                 <p className="mt-3 text-[16px] leading-[1.6] text-[#475569]">
-                  Our own platforms, in development now. Ask us for early access.
+                  AI platforms by Teklozy for teams and businesses.
                 </p>
                 <ul className="mt-5 grid flex-1 content-start gap-x-6 gap-y-2.5 sm:grid-cols-2">
                   {AI_SAAS_PRODUCTS.map((item) => (
@@ -1325,7 +1327,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact, onOpenCareerL
                 </ul>
                 <div className="mt-7">
                   <button type="button" onClick={() => onOpenContact(CONTACT_TOPICS.ai)} className={secondaryButton}>
-                    Ask for early access
+                    Ask about a product
                     <ArrowRight className="aiaas-arrow-shift h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </div>
