@@ -546,6 +546,34 @@ function ReportingPreview() {
   );
 }
 
+/** A. AI Services & Solutions */
+const AI_SERVICES = [
+  'AI & LLM Development',
+  'AI Agents & Agentic AI Development',
+  'Business Process Automation',
+  'Custom Software & SaaS Development',
+  'AI Integration & Consulting',
+  'Computer Vision & Image AI',
+  'Voice AI & Conversational AI',
+  'Data Engineering & Machine Learning',
+  'AI Infrastructure, Deployment & MLOps',
+  'AI Education & Corporate Training',
+];
+
+/** B. AI SaaS Products */
+const AI_SAAS_PRODUCTS = [
+  'AI Agent Builder Platform',
+  'Enterprise Knowledge AI',
+  'AI Customer Support Platform',
+  'AI Sales & Marketing Platform',
+  'AI Recruitment & Interview Platform',
+  'AI Developer Platform',
+  'AI Observability & Debugging Platform',
+  'AI Business Intelligence Platform',
+  'Voice AI Platform',
+  'Intelligent Document Processing Platform',
+];
+
 const STACKED_AGENTS = [
   {
     id: 'support',
@@ -882,7 +910,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact, onOpenCareerL
             </div>
 
             <p className="aiaas-enter aiaas-enter-1 font-manrope text-[12px] font-semibold uppercase tracking-[0.14em] text-[#0074D9]">
-              Managed AI Operations
+              AI Solutions · Agentic AI · SaaS Products
             </p>
             <h1
               id="home-hero-title"
@@ -904,7 +932,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact, onOpenCareerL
               </span>
             </h1>
             <p className="aiaas-enter aiaas-enter-2 mx-auto mt-4 sm:mt-5 max-w-[34rem] text-[15px] leading-[1.6] text-[#475569] sm:text-[18px]">
-              Teklozy designs, connects and runs AI agents for your support, sales, documents and operations as one managed service.
+              Teklozy builds AI solutions and agentic AI for businesses, develops custom software for clients and creates its own AI SaaS products.
             </p>
             <div className="aiaas-enter aiaas-enter-3 mt-6 sm:mt-7 flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center sm:gap-3">
               <button
@@ -926,7 +954,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact, onOpenCareerL
           </div>
 
           <div className="aiaas-enter aiaas-enter-4 mx-auto mt-7 sm:mt-10 flex max-w-4xl flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-[#0A0D12]/6 pt-5 font-manrope text-[12px] font-medium text-[#64748B] sm:gap-x-8 sm:gap-y-3 sm:pt-6 sm:text-[13px]">
-            {['Support', 'Sales', 'Documents', 'Knowledge', 'Operations', 'Reporting'].map((cap) => (
+            {['AI & LLM', 'Agentic AI', 'Automation', 'Custom Software & SaaS', 'Voice AI', 'Computer Vision'].map((cap) => (
               <span key={cap} className="inline-flex items-center gap-2">
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#0084D4]" />
                 {cap}
@@ -1256,7 +1284,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact, onOpenCareerL
       <section aria-labelledby="beyond-title" className="bg-white py-20 sm:py-24 lg:py-28">
         <Reveal className={container}>
           <h2 id="beyond-title" className={`${sectionTitle} text-center`}>
-            Products and growth with AI
+            AI services and SaaS products
           </h2>
           <div className="mt-12 grid gap-6 md:grid-cols-2">
             <article aria-labelledby="service-product-title" className="flex flex-col overflow-hidden rounded-[20px] border border-[#0A0D12]/8 bg-[#FAF9F7]">
@@ -1266,14 +1294,22 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact, onOpenCareerL
                   <Globe className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <h3 id="service-product-title" className="mt-5 font-serif text-2xl font-medium tracking-[-0.02em] text-[#0A0D12] sm:text-3xl">
-                  Enterprise product building
+                  AI Services &amp; Solutions
                 </h3>
-                <p className="mt-3 flex-1 text-[16px] leading-[1.6] text-[#475569]">
-                  Web apps, mobile apps, SaaS platforms and internal tools taken from concept to live production.
+                <p className="mt-3 text-[16px] leading-[1.6] text-[#475569]">
+                  AI solutions and software we build for your business.
                 </p>
+                <ul className="mt-5 grid flex-1 content-start gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                  {AI_SERVICES.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5 text-[15px] leading-[1.45] text-[#334155]">
+                      <Check className="mt-1 h-4 w-4 shrink-0 text-[#0A0D12]" strokeWidth={2} aria-hidden="true" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
                 <div className="mt-7">
-                  <button type="button" onClick={() => onOpenContact(CONTACT_TOPICS.product)} className={secondaryButton}>
-                    Plan your product
+                  <button type="button" onClick={() => onOpenContact(CONTACT_TOPICS.ai)} className={secondaryButton}>
+                    Discuss a project
                     <ArrowRight className="aiaas-arrow-shift h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </div>
@@ -1286,14 +1322,22 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact, onOpenCareerL
                   <MessageCircle className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <h3 id="service-marketing-title" className="mt-5 font-serif text-2xl font-medium tracking-[-0.02em] text-[#0A0D12] sm:text-3xl">
-                  Digital marketing
+                  AI SaaS Products
                 </h3>
-                <p className="mt-3 flex-1 text-[16px] leading-[1.6] text-[#475569]">
-                  SEO, paid ads, content and campaigns delivered faster with AI-assisted production.
+                <p className="mt-3 text-[16px] leading-[1.6] text-[#475569]">
+                  Our own AI platforms for teams and businesses.
                 </p>
+                <ul className="mt-5 grid flex-1 content-start gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                  {AI_SAAS_PRODUCTS.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5 text-[15px] leading-[1.45] text-[#334155]">
+                      <Check className="mt-1 h-4 w-4 shrink-0 text-[#E86A42]" strokeWidth={2} aria-hidden="true" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
                 <div className="mt-7">
-                  <button type="button" onClick={() => onOpenContact(CONTACT_TOPICS.marketing)} className={secondaryButton}>
-                    Start a campaign
+                  <button type="button" onClick={() => onOpenContact(CONTACT_TOPICS.ai)} className={secondaryButton}>
+                    Ask about a product
                     <ArrowRight className="aiaas-arrow-shift h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </div>

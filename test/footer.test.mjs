@@ -9,7 +9,7 @@ describe('Teklozy Standard Reference Footer Layout Tests', () => {
 
   it('should implement the left brand block with slogan and Get In Touch button', () => {
     assert.ok(
-      footerContent.includes('Teklozy builds AI agents, enterprise products and digital growth systems for businesses.'),
+      footerContent.includes('Teklozy builds AI solutions, agentic AI and SaaS products for businesses.'),
       'Footer must include the brand statement'
     );
     assert.ok(
@@ -33,7 +33,7 @@ describe('Teklozy Standard Reference Footer Layout Tests', () => {
     assert.ok(footerContent.includes('>Services<'), 'Must have Services column');
     assert.ok(footerContent.includes('>Learning<'), 'Must have Learning column');
     assert.ok(footerContent.includes('Company'), 'Must have Company column');
-    for (const link of ['AI as a Service', 'Enterprise Products', 'Digital Marketing', 'TekOne', 'Student Clubs', 'Success Stories', 'Student FAQs', 'Career Opportunities', 'Contact Us']) {
+    for (const link of ['AI Solutions', 'Agentic AI', 'SaaS Products', 'TekOne', 'Student Clubs', 'Success Stories', 'Student FAQs', 'Career Opportunities', 'Contact Us']) {
       assert.ok(footerContent.includes(link), `Footer must link to ${link}`);
     }
     assert.ok(footerContent.includes('Connect'), 'Must have Connect column');

@@ -142,7 +142,7 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
 
             <p className="font-manrope text-[14px] leading-[1.6] text-[#94A3B8]">
-              Teklozy builds AI agents, enterprise products and digital growth systems for businesses.
+              Teklozy builds AI solutions, agentic AI and SaaS products for businesses.
             </p>
 
             <div className="pt-1">
@@ -161,9 +161,9 @@ export const Footer: React.FC<FooterProps> = ({
             <div className={columnClass}>
               <h4 className={headingClass}>Services</h4>
               <ul className={listClass}>
-                <li><button type="button" onClick={goServices} className={linkClass}>AI as a Service</button></li>
-                <li><button type="button" onClick={goServices} className={linkClass}>Enterprise Products</button></li>
-                <li><button type="button" onClick={goServices} className={linkClass}>Digital Marketing</button></li>
+                <li><button type="button" onClick={goServices} className={linkClass}>AI Solutions</button></li>
+                <li><button type="button" onClick={goServices} className={linkClass}>Agentic AI</button></li>
+                <li><button type="button" onClick={goServices} className={linkClass}>SaaS Products</button></li>
               </ul>
             </div>
 

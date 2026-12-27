@@ -25,7 +25,7 @@ import {
 // TekOne (the learning section, the former home page) and its images load only when that view is opened.
 const CareerLevelsPage = lazy(() => import('./components/pages/CareerLevelsPage'));
 
-const HOME_TITLE = 'Teklozy | AI as a Service, Enterprise Products & Digital Marketing';
+const HOME_TITLE = 'Teklozy | AI Solutions, Agentic AI & SaaS Products';
 const CAREER_LEVELS_TITLE = 'TekOne | Teklozy';
 
 type AppView = 'home' | 'career-levels' | 'login' | 'profile' | 'team' | 'events' | 'clubs' | 'opportunities';

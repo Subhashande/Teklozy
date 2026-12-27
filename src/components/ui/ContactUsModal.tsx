@@ -496,7 +496,7 @@ export const ContactUsModal: React.FC<ContactUsModalProps> = ({
 
             {/* Bottom Footer Note */}
             <div className="pt-4 border-t border-slate-200/80 text-[11px] font-medium text-slate-400">
-              Teklozy • AI agents, enterprise products and digital growth.
+              Teklozy • AI solutions, agentic AI and SaaS products.
             </div>
           </div>
 
