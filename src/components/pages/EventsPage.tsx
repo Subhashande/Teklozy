@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays } from 'lucide-react';
 import { Header } from '../sections/Header';
 import { Footer } from '../layout/Footer';
 import { TeklozyHackathonRedesign } from '../events/TeklozyHackathonRedesign';
+import { ForgeHackathonSection } from '../events/ForgeHackathonSection';
 import { StudentEventsDashboardView } from '../events/StudentEventsDashboardView';
 import { EventAdminPortal } from '../events/EventAdminPortal';
 import { TeklozyEvent, EventRegistration } from '../../types/events';
@@ -191,7 +192,11 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           </div>
         )}
 
-        {/* Main View: Complete Redesigned Editorial Hackathon Experience */}
+        {/* Main View: FORGE 2027 National Technology Hackathon + Complete Redesigned Editorial Hackathon Experience */}
+        {(subView === 'discover' || subView === 'detail') && (
+          <ForgeHackathonSection />
+        )}
+
         {(subView === 'discover' || subView === 'detail') && activeEvent && (
           <TeklozyHackathonRedesign
             event={activeEvent}

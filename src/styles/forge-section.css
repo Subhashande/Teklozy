@@ -34,11 +34,9 @@
   color: var(--navy);
   font-family: "Forge Sans", system-ui, sans-serif;
   text-align: left;
-  border-radius: 32px;
-  border: 1px solid rgba(15, 26, 51, 0.08);
-  box-shadow: 0 16px 50px rgba(15, 23, 42, 0.06);
+  border-bottom: 1px solid rgba(15, 26, 51, 0.1);
   overflow: hidden;
-  margin-top: 24px;
+  width: 100%;
 }
 
 .forge-hk * {
@@ -46,12 +44,13 @@
 }
 
 .forge-hk .hk-in {
+  max-width: 1180px;
   width: 100%;
   margin: 0 auto;
-  padding: clamp(28px, 4.5cqw, 56px) clamp(20px, 4cqw, 48px);
+  padding: clamp(44px, 6cqw, 80px) clamp(20px, 4cqw, 40px);
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: clamp(24px, 4cqw, 48px);
+  gap: clamp(24px, 4cqw, 52px);
   align-items: center;
 }
 
