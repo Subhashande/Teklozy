@@ -84,4 +84,3 @@ export function useTeklozyJourney(enabled: boolean = true) {
   };
 }
 
-export default useTeklozyJourney;

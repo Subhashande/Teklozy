@@ -3,53 +3,38 @@ import {
   ArrowUpRight,
   ArrowRight,
   Code2,
-  Zap,
   Users,
-  Laptop,
-  Ticket,
   Trophy,
   Sprout,
   HeartPulse,
   ChartNoAxesColumnIncreasing,
   Play,
-  CalendarDays,
   MapPin,
-  Target,
   Award,
   X,
   CheckCircle2,
   Lightbulb,
   ShieldCheck,
   Timer,
-  Layers,
   ChevronDown,
-  Flame,
   Workflow,
-  Medal,
   Sparkles,
-  Copy,
-  Check,
-  ExternalLink,
   Navigation,
   Globe,
-  CreditCard,
   Gift,
   FileText,
   Briefcase,
   UserPlus,
   LogIn,
 } from 'lucide-react';
-import { TeklozyEvent, EventRegistration, TeamMember } from '../../types/events';
+import { EventRegistration, TeamMember } from '../../types/events';
 import { checkHackathonRegistrationEligibility, registerForEvent } from '../../lib/eventsService';
 import { openRazorpayCheckout } from '../../lib/razorpayCheckout';
-import { getSavedProfile, getValidSession, isSupabaseConfigured } from '../../lib/supabase';
+import { getSavedProfile, getValidSession } from '../../lib/supabase';
 import { HACKATHON_TERMS, HACKATHON_TERMS_VERSION } from '../../lib/hackathonTerms';
 import { HackathonPassCard } from './HackathonPassCard';
 
 interface TeklozyHackathonRedesignProps {
-  event?: TeklozyEvent;
-  registeredEventIds?: string[];
-  onOpenMyRegistrations?: () => void;
   onRegisteredSuccess?: (reg: EventRegistration) => void;
   onOpenLogin?: (mode?: 'login' | 'signup') => void;
   onOpenProfile?: () => void;
@@ -427,9 +412,6 @@ function EarlyBirdPopup({
 }
 
 export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> = ({
-  event,
-  registeredEventIds = [],
-  onOpenMyRegistrations,
   onRegisteredSuccess,
   onOpenLogin,
   onOpenProfile,

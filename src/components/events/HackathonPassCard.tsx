@@ -31,7 +31,7 @@ interface HackathonPassCardProps {
   extraActions?: React.ReactNode;
 }
 
-export interface PassParticipantEntry {
+interface PassParticipantEntry {
   role: string;
   name: string;
   email: string;
@@ -39,7 +39,7 @@ export interface PassParticipantEntry {
   college?: string;
 }
 
-export function getPassParticipants(registration: EventRegistration): PassParticipantEntry[] {
+function getPassParticipants(registration: EventRegistration): PassParticipantEntry[] {
   const leader: PassParticipantEntry = {
     role: 'Team Leader',
     name: registration.fullName,
@@ -59,7 +59,7 @@ export function getPassParticipants(registration: EventRegistration): PassPartic
   return [leader, ...extraMembers];
 }
 
-export function buildPassQrPayload(registration: EventRegistration): string {
+function buildPassQrPayload(registration: EventRegistration): string {
   const passToken = registration.paymentTransactionId || registration.id;
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   return `${origin}/#checkin/${encodeURIComponent(passToken)}`;
@@ -216,49 +216,6 @@ const CornerFlourish: React.FC<{ pos: 'tl' | 'tr' | 'bl' | 'br' }> = ({ pos }) =
     </svg>
   );
 };
-
-const LAUREL_LEAVES = (() => {
-  const P = [[46, 126], [14, 100], [8, 50], [34, 4]];
-  const pt = (t: number) => {
-    const u = 1 - t;
-    const x = u ** 3 * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t ** 3 * P[3][0];
-    const y = u ** 3 * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t ** 3 * P[3][1];
-    return [x, y];
-  };
-  const leaves: { x: number; y: number; r: number; k: number }[] = [];
-  for (let i = 0; i < 9; i++) {
-    const t = 0.1 + i * 0.1;
-    const [x, y] = pt(t);
-    const [x2, y2] = pt(t + 0.02);
-    const ang = (Math.atan2(y2 - y, x2 - x) * 180) / Math.PI;
-    const k = 1 - i * 0.045;
-    leaves.push({ x, y, r: ang - 55, k }, { x, y, r: ang + 55, k });
-  }
-  return leaves;
-})();
-
-const LaurelBranch: React.FC<{ flip?: boolean; className?: string }> = ({ flip = false, className }) => (
-  <svg
-    className={className}
-    viewBox="0 0 60 130"
-    fill="none"
-    style={flip ? { transform: 'scaleX(-1)' } : undefined}
-    aria-hidden="true"
-  >
-    <path d="M46 126C14 100 8 50 34 4" stroke="#E6B866" strokeWidth="2.2" strokeLinecap="round" />
-    {LAUREL_LEAVES.map((l, i) => (
-      <ellipse
-        key={i}
-        cx={0}
-        cy={-7 * l.k}
-        rx={4.2 * l.k}
-        ry={8.5 * l.k}
-        transform={`translate(${l.x} ${l.y}) rotate(${l.r + 90})`}
-        fill={i % 2 ? '#E6B866' : '#F3C978'}
-      />
-    ))}
-  </svg>
-);
 
 const getTrackStyle = (track?: string): { tone: string; Icon: React.ElementType } => {
   const t = (track || '').toLowerCase();
@@ -851,4 +808,3 @@ export const HackathonPassCard: React.FC<HackathonPassCardProps> = ({
   );
 };
 
-export default HackathonPassCard;

@@ -56,7 +56,7 @@ const readSkills = (skills) =>
     .map((skill) =>
       typeof skill === 'string'
         ? text(skill, LIMITS.short)
-        : { ...skill, name: text(skill?.name, LIMITS.short), level: text(skill?.level, LIMITS.short) }
+        : { name: text(skill?.name, LIMITS.short), proficiency: text(skill?.proficiency, LIMITS.short) || 'Beginner' }
     )
     .filter((skill) => (typeof skill === 'string' ? skill : skill.name));
 
@@ -64,10 +64,12 @@ const readProjects = (projects) =>
   list(projects)
     .filter((project) => project && typeof project === 'object')
     .map((project) => ({
-      ...project,
       title: text(project.title),
+      description: text(project.description, LIMITS.long),
+      technologies: text(project.technologies),
+      type: text(project.type, LIMITS.short),
       githubUrl: webUrl(project.githubUrl) || undefined,
-      liveUrl: webUrl(project.liveUrl) || undefined,
+      liveDemoUrl: webUrl(project.liveDemoUrl) || undefined,
     }));
 
 /** A resume must sit directly inside the applicant's own folder. */

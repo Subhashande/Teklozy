@@ -1,7 +1,5 @@
 import { sanitizeSheetCell, sheetsApi, valuesPath } from './google/sheetsClient.js';
 
-export { getGoogleAccessToken, sanitizeSheetCell } from './google/sheetsClient.js';
-
 export const HACKATHON_SHEET_HEADERS = [
   'Registration ID',
   'Registration Date',
@@ -127,7 +125,7 @@ async function listTabs(spreadsheetId, env) {
 }
 
 /** Writes the header row if the tab is empty. Returns the tab to use. */
-export async function ensureSheetHeaders(spreadsheetId, headers, tabName = 'Registrations', env = process.env) {
+async function ensureSheetHeaders(spreadsheetId, headers, tabName = 'Registrations', env = process.env) {
   let tab = tabName;
   let existing;
   try {
@@ -153,7 +151,7 @@ async function readRecordIds(spreadsheetId, tab, env) {
  * Set, so n new rows against m existing ones cost O(n + m) and at most three Google calls,
  * rather than several calls for every row.
  */
-export async function appendMissingRows(spreadsheetId, rows, { tab, headers, env = process.env }) {
+async function appendMissingRows(spreadsheetId, rows, { tab, headers, env = process.env }) {
   if (!spreadsheetId) throw new Error('Missing spreadsheetId for Google Sheets append.');
   const resolvedTab = await ensureSheetHeaders(spreadsheetId, headers, tab, env);
   const seen = new Set(await readRecordIds(spreadsheetId, resolvedTab, env));
@@ -221,7 +219,7 @@ export async function syncHackathonRegistrationToSheet(registration, env = proce
   return { tab, duplicate: duplicates.size > 0 };
 }
 
-export async function ensureWhitelistedClubTab(spreadsheetId, tabName, env = process.env) {
+async function ensureWhitelistedClubTab(spreadsheetId, tabName, env = process.env) {
   if (!Object.values(CLUB_WORKSHEET_MAP).includes(tabName)) {
     throw new Error(`Refusing to create non-whitelisted worksheet tab: ${tabName}`);
   }
@@ -235,13 +233,13 @@ export async function ensureWhitelistedClubTab(spreadsheetId, tabName, env = pro
 
 function toClubRow(application, tabName) {
   const skillsText = Array.isArray(application.skills)
-    ? application.skills.map((s) => (typeof s === 'string' ? s : `${s.name} (${s.level || ''})`)).join(', ')
+    ? application.skills.map((s) => (typeof s === 'string' ? s : `${s.name} (${s.proficiency || 'Beginner'})`)).join(', ')
     : '';
 
   const projectsText = Array.isArray(application.projects)
     ? application.projects
         .map((p) => {
-          const links = [p.githubUrl, p.liveUrl].filter(Boolean).join(' | ');
+          const links = [p.githubUrl, p.liveDemoUrl].filter(Boolean).join(' | ');
           return `${p.title || 'Project'}${links ? ` (${links})` : ''}`;
         })
         .join('; ')

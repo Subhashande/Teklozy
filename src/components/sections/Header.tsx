@@ -117,15 +117,6 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, [mobileMenuOpen]);
 
-  const skipToContent = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const target = document.querySelector<HTMLElement>('main, section');
-    if (!target) return;
-    target.setAttribute('tabindex', '-1');
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: 'start' });
-  };
-
   const close = () => setMobileMenuOpen(false);
   const goHome = () => {
     siteNavigate({ view: 'home' });
@@ -387,4 +378,3 @@ export const Header: React.FC<HeaderProps> = ({
   );
 };
 
-export default Header;

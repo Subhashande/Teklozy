@@ -13,9 +13,7 @@ import {
 } from './registrationRepository.js';
 import { appendHackathonRegistrations, syncHackathonRegistrationToSheet } from './sheetsHandler.js';
 import { syncPendingRows, syncSavedRecord } from './sheetsSync.js';
-import { authenticate, authorize, generateRandomCode, verifySupabaseAccessToken } from './supabaseAuth.js';
-
-export { verifySupabaseAccessToken };
+import { authenticate, authorize, generateRandomCode } from './supabaseAuth.js';
 
 function parseOrThrow(body, user) {
   const { errors, value } = parseRegistration(body, user.email);

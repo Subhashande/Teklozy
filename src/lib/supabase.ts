@@ -45,7 +45,7 @@ interface LocalUserRecord {
   createdAt: string;
 }
 
-export function generateTeklozyUserId(seed?: string): string {
+function generateTeklozyUserId(seed?: string): string {
   if (seed) {
     let hash = 0;
     for (let i = 0; i < seed.length; i++) {

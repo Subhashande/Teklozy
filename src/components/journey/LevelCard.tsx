@@ -35,7 +35,6 @@ import {
   Sparkles,
   Medal,
   Key,
-  CheckCircle,
 } from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -280,4 +279,3 @@ export const LevelCard: React.FC<LevelCardProps> = ({
   );
 };
 
-export default LevelCard;

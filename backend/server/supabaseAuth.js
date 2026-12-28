@@ -22,7 +22,7 @@ export function getSupabaseConfig(env = process.env) {
  * Returns the user, or null when the token is not valid. An outage throws instead, so that a
  * student who has just paid is told to retry rather than that their session has expired.
  */
-export async function verifySupabaseAccessToken(accessToken, env = process.env) {
+async function verifySupabaseAccessToken(accessToken, env = process.env) {
   if (!accessToken) return null;
   const { supabaseUrl, anonKey } = getSupabaseConfig(env);
   let res;
@@ -74,7 +74,7 @@ export function serviceHeaders(env = process.env) {
 }
 
 /** Falls back to the least-privileged role whenever the role cannot be read. */
-export async function getProfileRole(userId, token, env = process.env) {
+async function getProfileRole(userId, token, env = process.env) {
   if (!userId) return 'student';
   const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
   try {

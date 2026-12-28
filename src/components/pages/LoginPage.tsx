@@ -21,7 +21,7 @@ import logoPng from '../../assets/images/erasebg-teklozy.webp';
 import loginSideImg from '../../assets/images/loginsideimg2.webp';
 import { completeOAuthCallback, getUserRole, requestPasswordReset, signIn, signInWithOAuth, signOut, signUp, updatePassword } from '../../lib/supabase';
 
-export type UserRole = 'student' | 'teacher' | 'management';
+type UserRole = 'student' | 'teacher' | 'management';
 
 interface LoginPageProps {
   onNavigateHome: () => void;
@@ -700,4 +700,3 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   );
 };
 
-export default LoginPage;

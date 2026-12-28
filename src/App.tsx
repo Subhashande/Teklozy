@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
+import { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { Header } from './components/sections/Header';
 import { Footer } from './components/layout/Footer';
 import { HomePage } from './components/pages/HomePage';
@@ -46,12 +46,6 @@ export default function App() {
     return section ? { section, nonce: 0 } : null;
   });
   const navNonce = useRef(1);
-  const [eventsInitialView, setEventsInitialView] = useState<'discover' | 'detail'>(() => {
-    if (typeof window !== 'undefined' && window.location.hash.includes('teklozy-hackathon-2026')) {
-      return 'detail';
-    }
-    return 'discover';
-  });
   const [loginInitialMode, setLoginInitialMode] = useState<'login' | 'signup'>(() => {
     if (typeof window !== 'undefined' && window.location.hash.includes('mode=signup')) {
       return 'signup';
@@ -135,11 +129,6 @@ export default function App() {
       } else if (path === '/team' || hash === '#team') {
         setCurrentView('team');
       } else if (path === '/events' || hash.startsWith('#events')) {
-        if (hash.includes('teklozy-hackathon-2026')) {
-          setEventsInitialView('detail');
-        } else {
-          setEventsInitialView('discover');
-        }
         setCurrentView('events');
       } else if (path === '/clubs' || hash === '#clubs') {
         setCurrentView('clubs');
@@ -173,10 +162,9 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const navigateToEvents = (initialSubView: 'discover' | 'detail' = 'discover') => {
-    setEventsInitialView(initialSubView);
+  const navigateToEvents = () => {
     setCurrentView('events');
-    window.location.hash = initialSubView === 'detail' ? '#events/teklozy-hackathon-2026' : '#events';
+    window.location.hash = '#events';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -284,7 +272,7 @@ export default function App() {
         : null;
       if (returnTarget === 'hackathon') {
         window.sessionStorage.removeItem('teklozy_post_auth_return');
-        navigateToEvents('detail');
+        navigateToEvents();
         return;
       }
       navigateToHome();
@@ -315,7 +303,7 @@ export default function App() {
           onNavigateHome={navigateToHome}
           onScrollToLevel={navigateToLevel}
           onScrollToAchievements={navigateToAchievements}
-          onOpenEvents={(subView = 'detail') => navigateToEvents(subView)}
+          onOpenEvents={navigateToEvents}
           onOpenClubs={navigateToClubs}
           onOpenOpportunities={navigateToOpportunities}
           onOpenTeam={navigateToTeam}
@@ -333,7 +321,6 @@ export default function App() {
       <>
         {isLoading && <TeklozyPreloader onComplete={() => setIsLoading(false)} />}
         <TeamPage
-          onNavigateHome={navigateToHome}
           onOpenContact={() => setShowContactModal(true)}
           onOpenLogin={navigateToLogin}
           onOpenTeam={() => document.getElementById('team-roster')?.scrollIntoView({ behavior: 'smooth' })}
@@ -353,11 +340,9 @@ export default function App() {
     return (
       <>
         <EventsPage
-          initialSubView={eventsInitialView}
           onScrollToAchievements={navigateToAchievements}
-          onNavigateHome={navigateToHome}
           onScrollToLevel={navigateToLevel}
-          onOpenEvents={() => navigateToEvents('discover')}
+          onOpenEvents={navigateToEvents}
           onOpenClubs={navigateToClubs}
           onOpenOpportunities={navigateToOpportunities}
           onOpenTeam={navigateToTeam}
@@ -375,7 +360,6 @@ export default function App() {
       <>
         <ClubsPage
           onScrollToAchievements={navigateToAchievements}
-          onNavigateHome={navigateToHome}
           onScrollToLevel={navigateToLevel}
           onOpenEvents={navigateToEvents}
           onOpenClubs={navigateToClubs}
@@ -422,10 +406,10 @@ export default function App() {
             onOpenLogin={() => navigateToLogin('login')}
             onOpenProfile={(sec) => navigateToProfile(sec)}
             onOpenTeam={navigateToTeam}
-            onOpenEvents={() => navigateToEvents('discover')}
+            onOpenEvents={navigateToEvents}
             onOpenClubs={navigateToClubs}
             onOpenOpportunities={navigateToOpportunities}
-            onRegisterHackathon={() => navigateToEvents('detail')}
+            onRegisterHackathon={navigateToEvents}
           />
         </Suspense>
         {contactModal}
@@ -456,7 +440,7 @@ export default function App() {
         <HomePage
           onOpenContact={openContact}
           onOpenCareerLevels={() => navigateToCareerLevels()}
-          onOpenEvents={() => navigateToEvents('discover')}
+          onOpenEvents={navigateToEvents}
         />
 
         <Footer

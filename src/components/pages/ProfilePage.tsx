@@ -51,7 +51,7 @@ interface ProfilePageProps {
   onNavigateHome: () => void;
   onScrollToLevel: (levelId: number) => void;
   onScrollToAchievements?: () => void;
-  onOpenEvents: (subView?: 'discover' | 'detail') => void;
+  onOpenEvents: () => void;
   onOpenClubs?: () => void;
   onOpenOpportunities: () => void;
   onOpenTeam: () => void;
@@ -299,7 +299,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           else if (typeof window !== 'undefined') window.location.hash = sec === 'passes' ? '#passes' : '#profile';
         }}
         onOpenTeam={onOpenTeam}
-        onOpenEvents={() => onOpenEvents('detail')}
+        onOpenEvents={onOpenEvents}
         onOpenClubs={onOpenClubs}
       />
 
@@ -791,7 +791,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => onOpenEvents('detail')}
+                    onClick={onOpenEvents}
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#0088E0] hover:bg-[#0077CC] text-white text-sm font-bold shadow-sm transition-colors cursor-pointer shrink-0"
                   >
                     Register for Hackathon <ArrowRight size={15} />
@@ -816,7 +816,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         onOpenContact={onOpenContact}
         onOpenLogin={() => onOpenLogin('login')}
         onOpenOpportunities={onOpenOpportunities}
-        onOpenEvents={() => onOpenEvents('detail')}
+        onOpenEvents={onOpenEvents}
         onOpenClubs={onOpenClubs}
         onNavigateToLevel={onScrollToLevel}
       />
@@ -824,4 +824,3 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   );
 };
 
-export default ProfilePage;

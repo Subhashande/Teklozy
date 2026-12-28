@@ -2,8 +2,8 @@ import { getValidSession, isSupabaseConfigured } from './supabase';
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
-export const RESUME_BUCKET = 'club-resumes';
-export const MAX_RESUME_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const RESUME_BUCKET = 'club-resumes';
+const MAX_RESUME_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export interface UploadResult {
   fileName: string;

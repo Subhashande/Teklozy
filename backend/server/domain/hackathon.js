@@ -46,7 +46,7 @@ export function registrationClosedMessage(env = process.env) {
   return `Hackathon registration closed on ${date}.`;
 }
 
-export function isValidTeamSize(teamSize) {
+function isValidTeamSize(teamSize) {
   return Number.isInteger(teamSize) && teamSize >= HACKATHON.minTeamSize && teamSize <= HACKATHON.maxTeamSize;
 }
 

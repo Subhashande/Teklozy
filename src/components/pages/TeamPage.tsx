@@ -17,7 +17,6 @@ import { TeamValues } from '../team/TeamValues';
 import { TeamCTA } from '../team/TeamCTA';
 
 interface TeamPageProps {
-  onNavigateHome: () => void;
   onOpenContact: () => void;
   onOpenLogin: () => void;
   onScrollToLevel?: (levelId: number) => void;
@@ -29,7 +28,6 @@ interface TeamPageProps {
 }
 
 export const TeamPage: React.FC<TeamPageProps> = ({
-  onNavigateHome,
   onOpenContact,
   onOpenLogin,
   onScrollToLevel,
@@ -184,7 +182,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
 
       {/* 5. Want to Join Our Team (Bottom CTA Banner) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-20">
-        <TeamCTA onOpenContact={onOpenContact} onOpenOpportunities={onOpenOpportunities} />
+        <TeamCTA onOpenOpportunities={onOpenOpportunities} />
       </section>
 
       {/* 6. Statement Footer */}
@@ -200,4 +198,3 @@ export const TeamPage: React.FC<TeamPageProps> = ({
   );
 };
 
-export default TeamPage;

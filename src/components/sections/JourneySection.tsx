@@ -34,7 +34,6 @@ const LEVEL_IMAGES = [
 interface JourneySectionProps {
   activeLevelId: number;
   onActiveLevelChange: (levelId: number) => void;
-  onScrollToLevel: (levelId: number) => void;
   onOpenContact: () => void;
 }
 
@@ -46,7 +45,6 @@ interface JourneySectionProps {
 export const JourneySection: React.FC<JourneySectionProps> = ({
   activeLevelId,
   onActiveLevelChange,
-  onScrollToLevel,
   onOpenContact,
 }) => {
   const spotlightRef = useRef<HTMLElement>(null);
@@ -160,4 +158,3 @@ export const JourneySection: React.FC<JourneySectionProps> = ({
   );
 };
 
-export default JourneySection;

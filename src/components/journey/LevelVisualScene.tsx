@@ -73,4 +73,3 @@ export const LevelVisualScene: React.FC<LevelVisualSceneProps> = ({
   );
 };
 
-export default LevelVisualScene;

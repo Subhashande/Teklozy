@@ -507,4 +507,3 @@ export const ContactUsModal: React.FC<ContactUsModalProps> = ({
   );
 };
 
-export default ContactUsModal;

@@ -73,9 +73,28 @@ describe('Club applications', () => {
 
   it('drops script links and club names inherited from Object', async (t) => {
     const app = setup(t);
-    await app.apply(application({ projects: [{ title: 'App', githubUrl: 'javascript:alert(1)' }] }));
-    assert.equal(app.rows[0].projects[0].githubUrl, undefined);
+    const project = { title: 'App', githubUrl: 'javascript:alert(1)', liveDemoUrl: 'javascript:alert(2)' };
+    await app.apply(application({ projects: [project] }));
+    assert.doesNotMatch(JSON.stringify(app.rows[0].projects), /javascript/);
     assert.equal((await app.apply(application({ clubId: 'constructor' }))).statusCode, 400);
+  });
+});
+
+describe('What reviewers get to see', () => {
+  it('has the resume location, skill levels and demo links in the database and the sheet', async (t) => {
+    const app = setup(t);
+    const resumeStoragePath = `applicants/${STUDENT}/17_cv.pdf`;
+    await app.apply(application({
+      resumeStoragePath,
+      skills: [{ name: 'React', proficiency: 'Advanced' }],
+      projects: [{ title: 'App', liveDemoUrl: 'https://app.example.com' }],
+    }));
+    assert.equal(app.rows[0].resume_storage_path, resumeStoragePath);
+    assert.deepEqual(app.rows[0].skills, [{ name: 'React', proficiency: 'Advanced' }]);
+    const row = app.state.sheets.get('Development Club')[1];
+    assert.ok(row.includes('React (Advanced)'));
+    assert.ok(row.includes('App (https://app.example.com)'));
+    assert.ok(row.includes(resumeStoragePath));
   });
 });
 

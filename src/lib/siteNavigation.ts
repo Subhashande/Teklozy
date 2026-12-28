@@ -15,10 +15,10 @@ export type SiteNavigationRequest =
 export const SITE_NAVIGATE_EVENT = 'teklozy:navigate';
 
 /** TekOne (the learning section, formerly "Career Levels"). */
-export const CAREER_LEVELS_HASH = '#tekone';
+const CAREER_LEVELS_HASH = '#tekone';
 /** Old address, still accepted so existing links keep working. */
-export const LEGACY_CAREER_LEVELS_HASH = '#career-levels';
-export const HOME_SECTIONS: HomeSection[] = ['services', 'how-we-work'];
+const LEGACY_CAREER_LEVELS_HASH = '#career-levels';
+const HOME_SECTIONS: HomeSection[] = ['services', 'how-we-work'];
 
 export function siteNavigate(request: SiteNavigationRequest) {
   if (typeof window === 'undefined') return;

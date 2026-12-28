@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, ChevronRight, X, Sparkles } from 'lucide-react';
 
 /** The popup hides itself automatically once the event has ended (19–20 Dec 2026, IST). */
-export const HACKATHON_POPUP_ENDS_AT = '2026-12-20T23:59:59+05:30';
+const HACKATHON_POPUP_ENDS_AT = '2026-12-20T23:59:59+05:30';
 
-export function isHackathonPopupExpired(now: Date = new Date()) {
+function isHackathonPopupExpired(now: Date = new Date()) {
   return now.getTime() > new Date(HACKATHON_POPUP_ENDS_AT).getTime();
 }
 

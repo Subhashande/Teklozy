@@ -6,11 +6,6 @@ import { AppError, withAppErrors } from './lib/errors.js';
 import { assertNotRegistered } from './registrationRepository.js';
 import { authenticate } from './supabaseAuth.js';
 
-export const HACKATHON_EVENT_ID = HACKATHON.eventId;
-export const FEE_PER_PARTICIPANT_INR = HACKATHON.feePerParticipantInr;
-export const computeHackathonFeePaise = computeFeePaise;
-export const isHackathonRegistrationClosed = isRegistrationClosed;
-
 function getRazorpayCredentials(env = process.env) {
   const keyId = (env.RAZORPAY_KEY_ID || '').trim();
   const keySecret = (env.RAZORPAY_KEY_SECRET || '').trim();
@@ -161,20 +156,4 @@ export async function verifyRazorpayOrderAndPayment({
     console.error('[Razorpay Order/Payment Fetch Error]', error);
     return invalid(502, 'Unable to confirm payment status with Razorpay. Please retry.');
   }
-}
-
-export async function handleVerifyRazorpayPayment({ body = {}, env = process.env }) {
-  const verification = verifyRazorpaySignature({ ...body, env });
-  if (!verification.valid) {
-    return { statusCode: verification.statusCode, body: { ok: false, verified: false, error: verification.error } };
-  }
-  return {
-    statusCode: 200,
-    body: {
-      ok: true,
-      verified: true,
-      order_id: String(body.razorpay_order_id).trim(),
-      payment_id: String(body.razorpay_payment_id).trim(),
-    },
-  };
 }

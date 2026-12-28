@@ -4,14 +4,12 @@ import { defineConfig, loadEnv } from 'vite';
 
 const API_ROUTES = [
   'create-order',
-  'verify-payment',
   'clubs/apply',
   'clubs/status',
   'clubs/sync-sheets',
   'clubs/withdraw',
   'hackathon/register',
   'hackathon/sync-sheets',
-  'sheets/sync',
 ];
 
 /** Serves the same functions as Vercel does, so local development behaves like production. */

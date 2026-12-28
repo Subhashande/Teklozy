@@ -1,10 +1,8 @@
 import {
   TeklozyClub,
   ClubApplication,
-  ClubMembership,
   ClubApplicationStatus,
   StudentSegregationFilters,
-  ApplicantSkill,
 } from '../types/clubs';
 import { getValidSession, isSupabaseConfigured } from './supabase';
 
@@ -19,9 +17,8 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 const CLUBS_STORAGE_KEY = 'teklozy_clubs_cache_v2';
 const APPLICATIONS_STORAGE_KEY = 'teklozy_club_applications_v2';
-const MEMBERSHIPS_STORAGE_KEY = 'teklozy_club_memberships_v2';
 
-export const INITIAL_CLUBS: TeklozyClub[] = [
+const INITIAL_CLUBS: TeklozyClub[] = [
   {
     id: 'dev-club',
     slug: 'development-club',
@@ -473,7 +470,7 @@ export function loadClubs(): TeklozyClub[] {
   return INITIAL_CLUBS;
 }
 
-export function saveClubs(clubs: TeklozyClub[]): void {
+function saveClubs(clubs: TeklozyClub[]): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(CLUBS_STORAGE_KEY, JSON.stringify(clubs));
@@ -482,7 +479,7 @@ export function saveClubs(clubs: TeklozyClub[]): void {
   }
 }
 
-export function loadApplications(): ClubApplication[] {
+function loadApplications(): ClubApplication[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(APPLICATIONS_STORAGE_KEY);
@@ -496,7 +493,7 @@ export function loadApplications(): ClubApplication[] {
   return [];
 }
 
-export function saveApplications(apps: ClubApplication[]): void {
+function saveApplications(apps: ClubApplication[]): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(APPLICATIONS_STORAGE_KEY, JSON.stringify(apps));
@@ -505,35 +502,12 @@ export function saveApplications(apps: ClubApplication[]): void {
   }
 }
 
-export function loadMemberships(): ClubMembership[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(MEMBERSHIPS_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch {
-    // ignore
-  }
-  return [];
-}
-
-export function saveMemberships(memberships: ClubMembership[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(MEMBERSHIPS_STORAGE_KEY, JSON.stringify(memberships));
-  } catch {
-    // ignore
-  }
-}
-
-export function generateApplicationId(): string {
+function generateApplicationId(): string {
   const rand = Math.floor(10000 + Math.random() * 90000);
   return `TK-CLB-2026-${rand}`;
 }
 
-export function generateMembershipId(clubSlug: string): string {
+function generateMembershipId(clubSlug: string): string {
   const prefix = clubSlug.slice(0, 3).toUpperCase();
   const rand = Math.floor(1000 + Math.random() * 9000);
   return `TK-MBR-${prefix}-${rand}`;
@@ -582,11 +556,6 @@ export async function getClubs(): Promise<TeklozyClub[]> {
     }
   }
   return local;
-}
-
-export async function getClubBySlug(slug: string): Promise<TeklozyClub | null> {
-  const clubs = await getClubs();
-  return clubs.find((c) => c.slug === slug || c.id === slug) || null;
 }
 
 export async function submitClubApplication(
@@ -702,35 +671,24 @@ function fromClubApplicationRow(r: any): ClubApplication {
   };
 }
 
-export async function getStudentClubApplications(email?: string): Promise<ClubApplication[]> {
+/** The logged-in student's own applications. The server's copy wins, so every device shows the same. */
+export async function getStudentClubApplications(): Promise<ClubApplication[]> {
   const local = loadApplications();
-  let remote: ClubApplication[] = [];
-  if (isSupabaseConfigured) {
-    try {
-      const session = await getValidSession();
-      if (session?.access_token) {
-        const response = await fetch(
-          `${SUPABASE_URL}/rest/v1/club_applications?select=*&student_id=eq.${encodeURIComponent(session.user.id)}&order=created_at.desc`,
-          { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` } }
-        );
-        const rows = response.ok ? await response.json() : [];
-        if (Array.isArray(rows)) remote = rows.map(fromClubApplicationRow);
-      }
-    } catch {
-      // Offline: show what this browser remembers.
-    }
+  if (!isSupabaseConfigured) return local;
+  const session = await getValidSession().catch(() => null);
+  if (!session) return [];
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/club_applications?select=*&student_id=eq.${encodeURIComponent(session.user.id)}&order=created_at.desc`,
+      { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` } }
+    );
+    const rows = response.ok ? await response.json() : null;
+    if (Array.isArray(rows)) return rows.map(fromClubApplicationRow);
+  } catch {
+    // Offline: show what this browser remembers for this account.
   }
-  // The server's copy wins, so students see status changes and see them on every device.
-  const byId = new Map([...local, ...remote].map((a) => [a.id, a]));
-  const apps = Array.from(byId.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  if (!email) return apps;
-  return apps.filter((a) => a.email.toLowerCase() === email.toLowerCase());
-}
-
-export async function getStudentMemberships(email?: string): Promise<ClubMembership[]> {
-  const memberships = loadMemberships();
-  if (!email) return memberships;
-  return memberships.filter((m) => m.studentEmail.toLowerCase() === email.toLowerCase());
+  const email = session.user.email?.toLowerCase();
+  return local.filter((a) => a.email.toLowerCase() === email);
 }
 
 export async function getAllClubApplications(clubId?: string): Promise<ClubApplication[]> {
@@ -824,22 +782,6 @@ export async function updateClubApplicationStatus(
   if (newStatus === 'Accepted' && !membershipId) {
     membershipId = generateMembershipId(app.clubId);
     membershipIssuedAt = now;
-
-    const memberships = loadMemberships();
-    const newMembership: ClubMembership = {
-      id: `mbr-${Date.now()}`,
-      membershipId,
-      clubId: app.clubId,
-      clubName: app.clubName,
-      studentName: app.fullName,
-      studentEmail: app.email,
-      college: app.college,
-      role: 'Core Member',
-      joinedAt: now,
-      status: 'Active',
-    };
-    memberships.unshift(newMembership);
-    saveMemberships(memberships);
   }
 
   const updated: ClubApplication = {
@@ -855,48 +797,6 @@ export async function updateClubApplicationStatus(
   saveApplications(apps);
 
   return updated;
-}
-
-export async function addClubReviewerNote(
-  applicationId: string,
-  noteText: string,
-  reviewerName = 'Review Committee'
-): Promise<ClubApplication> {
-  const apps = loadApplications();
-  const index = apps.findIndex((a) => a.id === applicationId);
-  if (index === -1) throw new Error('Application not found.');
-
-  if (typeof window !== 'undefined' && isSupabaseConfigured) {
-    return updateClubApplicationStatus(applicationId, apps[index].status, noteText, reviewerName);
-  }
-
-  const now = new Date().toISOString();
-  const notes = [
-    ...(apps[index].reviewerNotes || []),
-    {
-      id: `note-${Date.now()}`,
-      authorName: reviewerName,
-      note: noteText.trim(),
-      createdAt: now,
-    },
-  ];
-
-  apps[index].reviewerNotes = notes;
-  apps[index].updatedAt = now;
-  saveApplications(apps);
-  return apps[index];
-}
-
-export async function saveClub(club: TeklozyClub): Promise<TeklozyClub> {
-  const clubs = loadClubs();
-  const idx = clubs.findIndex((c) => c.id === club.id);
-  if (idx !== -1) {
-    clubs[idx] = club;
-  } else {
-    clubs.unshift(club);
-  }
-  saveClubs(clubs);
-  return club;
 }
 
 export async function addClubAnnouncement(

@@ -7,8 +7,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 const unusedVars = ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' }]
 
 export default defineConfig([
-  // teklozy-hackathon-landing is a separate prototype with its own package.json.
-  globalIgnores(['dist', 'teklozy-hackathon-landing']),
+  globalIgnores(['dist']),
   {
     files: ['src/**/*.{js,jsx}'],
     extends: [

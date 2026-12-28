@@ -12,7 +12,7 @@
  * =======================================================================
  */
 
-export type TeamCategory =
+type TeamCategory =
   | 'All'
   | 'Founders'
   | 'Product'
@@ -21,7 +21,7 @@ export type TeamCategory =
   | 'Content'
   | 'Growth';
 
-export interface TeamSocials {
+interface TeamSocials {
   linkedin?: string;
   github?: string;
   twitter?: string;
@@ -121,13 +121,6 @@ export const TEAM_MEMBERS: TeamMember[] = [
     rankLevel: 4,
   },
 ];
-
-
-/**
- * Reserved for future team directory filters.
- */
-export const TEAM_CATEGORIES: TeamCategory[] = [];
-
 
 /**
  * Core Values defining Teklozy's culture and student mission.

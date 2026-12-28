@@ -25,7 +25,7 @@ import tekOneVisual from '../../assets/images/clubs-imgs/Collaborative Session.p
 import '../../styles/home-aiaas.css';
 
 /** Contact topics; must match the option values in ContactUsModal. */
-export const CONTACT_TOPICS = {
+const CONTACT_TOPICS = {
   ai: 'AI as a Service',
   product: 'Enterprise product',
   marketing: 'Digital marketing',
@@ -40,7 +40,6 @@ interface HomePageProps {
 const focusRing =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0084D4]';
 
-const primaryButton = `group aiaas-btn inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#0A0D12] px-6 font-manrope text-sm font-semibold text-white hover:bg-[#1E2530] ${focusRing}`;
 const secondaryButton = `group aiaas-btn inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-[#0A0D12]/14 bg-white px-6 font-manrope text-sm font-semibold text-[#0A0D12] hover:border-[#0A0D12]/28 hover:bg-[#FAF9F7] ${focusRing}`;
 const sectionTitle =
   'font-serif text-[28px] font-medium leading-[1.12] tracking-[-0.025em] text-[#0A0D12] sm:text-[42px] lg:text-[48px]';
@@ -1216,4 +1215,3 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact, onOpenCareerL
   );
 };
 
-export default HomePage;

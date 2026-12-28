@@ -29,4 +29,3 @@ export const JourneyHeader: React.FC = () => {
   );
 };
 
-export default JourneyHeader;

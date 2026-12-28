@@ -83,17 +83,12 @@ describe('Staying logged in', () => {
 });
 
 describe('Never showing success that did not happen', () => {
-  const workshop = { eventId: 'workshop-1', eventTitle: 'W', email: 'a@b.in', fullName: 'A' };
-  const local = (key) => JSON.parse(window.localStorage.getItem(key) || '[]');
-
-  it('reports an event registration that the server refused', async () => {
+  it('reports a hackathon registration that the server refused', async () => {
     login(3600);
-    respond = () => json({ code: '42501' }, 403);
-    await assert.rejects(lib.registerForEvent(workshop), /Could not save/);
-    respond = () => json({ code: '23505' }, 409);
-    await assert.rejects(lib.registerForEvent(workshop), /already exists/);
-    respond = () => new Response(null, { status: 201 });
-    assert.equal((await lib.registerForEvent(workshop)).status, 'Submitted');
+    respond = () => json({ ok: false, error: 'Payment is not captured yet.' }, 400);
+    await assert.rejects(lib.registerForEvent({ eventId: 'teklozy-hackathon-2026' }), /not captured/);
+    respond = () => json({ ok: true, registration: { id: 'TK-1', email: 'a@b.in', studentId: 'u1' } });
+    assert.equal((await lib.registerForEvent({ eventId: 'teklozy-hackathon-2026' })).id, 'TK-1');
   });
 
   it('does not show an application as accepted when the server said no', async () => {
@@ -104,16 +99,22 @@ describe('Never showing success that did not happen', () => {
     respond = () => json({ ok: false, error: 'You can hold at most two club places at a time.' }, 409);
     await assert.rejects(lib.updateClubApplicationStatus('app-1', 'Accepted'), /two club/);
     respond = () => json([row]);
-    const [application] = await lib.getStudentClubApplications('a@b.in');
+    const [application] = await lib.getStudentClubApplications();
     assert.equal(application.status, 'Submitted');
-    assert.equal(local('teklozy_club_memberships_v1').length, 0);
   });
 
-  it('shows a student the status from the server', async () => {
+  it('shows students their own applications, with the status from the server', async () => {
     login(3600);
-    respond = () => json([{ id: 'app-1', club_id: 'dev-club', status: 'Shortlisted', email: 'a@b.in', created_at: '2026-12-01' }]);
-    const [application] = await lib.getStudentClubApplications('a@b.in');
-    assert.equal(application.status, 'Shortlisted');
+    respond = () => json([{ id: 'theirs', email: 'someone@else.in', status: 'Submitted' }]);
+    await lib.getAllClubApplications(); // A reviewer used this browser before.
+    respond = (url) => {
+      assert.match(url, /student_id=eq\.u1/);
+      return json([{ id: 'app-1', status: 'Shortlisted', email: 'a@b.in' }]);
+    };
+    const applications = await lib.getStudentClubApplications();
+    assert.deepEqual(applications.map((a) => [a.id, a.status]), [['app-1', 'Shortlisted']]);
+    respond = () => { throw new TypeError('offline'); };
+    assert.deepEqual(await lib.getStudentClubApplications(), [], 'never shows somebody else\'s');
   });
 });
 

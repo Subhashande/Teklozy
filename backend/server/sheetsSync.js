@@ -4,7 +4,7 @@ import { withDeadline } from './lib/httpClient.js';
 /** Google Sheets is a copy. Supabase is the record, so nothing here may fail a saved registration. */
 
 const SYNC_DEADLINE_MS = 10_000;
-export const SYNC_BATCH_SIZE = 200;
+const SYNC_BATCH_SIZE = 200;
 
 const messageOf = (error) => (error instanceof Error ? error.message : 'Google Sheets sync failed.');
 
