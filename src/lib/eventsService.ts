@@ -341,7 +341,8 @@ export async function getEventBySlug(slug: string): Promise<TeklozyEvent | null>
   return events.find((e) => e.slug === slug || e.id === slug) || null;
 }
 
-export async function checkHackathonRegistrationEligibility(email: string): Promise<void> {
+/** Checks the whole form on the server, so nobody pays for a registration that cannot be saved. */
+export async function checkHackathonRegistrationEligibility(form: Record<string, unknown>): Promise<void> {
   if (typeof window === 'undefined' || !isSupabaseConfigured) {
     return;
   }
@@ -356,15 +357,12 @@ export async function checkHackathonRegistrationEligibility(email: string): Prom
       'Content-Type': 'application/json',
       Authorization: `Bearer ${session.access_token}`,
     },
-    body: JSON.stringify({
-      checkDuplicateOnly: true,
-      email: email.trim().toLowerCase(),
-    }),
+    body: JSON.stringify({ ...form, checkDuplicateOnly: true }),
   });
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.ok) {
-    throw new Error(data.error || 'You already have a hackathon registration for this account or email.');
+    throw new Error(data.error || 'We could not check your registration. Please try again.');
   }
 }
 
@@ -433,6 +431,55 @@ export async function registerForEvent(
     updatedAt: now,
   };
 
+  // Save on the server first. A registration that only exists in this browser is not a registration.
+  if (isSupabaseConfigured) {
+    const session = await getValidSession();
+    const token = session?.access_token || SUPABASE_ANON_KEY;
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/event_registrations`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({
+        id,
+        event_id: input.eventId,
+        event_title: input.eventTitle,
+        full_name: input.fullName,
+        email: input.email.toLowerCase(),
+        phone: input.phone,
+        college: input.college,
+        degree: input.degree,
+        branch: input.branch,
+        current_year: input.currentYear,
+        location: input.location,
+        participation_type: input.participationType,
+        team_name: input.teamName || null,
+        team_size: input.teamSize || 1,
+        team_members: input.teamMembers || [],
+        preferred_domain: input.preferredDomain,
+        technical_skills: input.technicalSkills,
+        experience_level: input.experienceLevel,
+        github_url: input.githubUrl || null,
+        linkedin_url: input.linkedinUrl || null,
+        portfolio_url: input.portfolioUrl || null,
+        project_highlight: input.projectHighlight || null,
+        motivation: input.motivation,
+        status: 'Submitted',
+      }),
+    });
+    if (!response.ok) {
+      const { code } = await response.json().catch(() => ({ code: '' }));
+      throw new Error(
+        code === '23505'
+          ? `A registration with email ${input.email} already exists for this event.`
+          : 'Could not save your registration. Please try again.'
+      );
+    }
+  }
+
   const updated = [registration, ...existing];
   saveRegistrations(updated);
 
@@ -442,51 +489,6 @@ export async function registerForEvent(
   if (eventIdx !== -1) {
     events[eventIdx].currentRegistrations = (events[eventIdx].currentRegistrations || 0) + 1;
     saveEvents(events);
-  }
-
-  // If Supabase configured, attempt insert
-  if (isSupabaseConfigured) {
-    try {
-      const session = await getValidSession();
-      const token = session?.access_token || SUPABASE_ANON_KEY;
-      await fetch(`${SUPABASE_URL}/rest/v1/event_registrations`, {
-        method: 'POST',
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          Prefer: 'return=minimal',
-        },
-        body: JSON.stringify({
-          id,
-          event_id: input.eventId,
-          event_title: input.eventTitle,
-          full_name: input.fullName,
-          email: input.email.toLowerCase(),
-          phone: input.phone,
-          college: input.college,
-          degree: input.degree,
-          branch: input.branch,
-          current_year: input.currentYear,
-          location: input.location,
-          participation_type: input.participationType,
-          team_name: input.teamName || null,
-          team_size: input.teamSize || 1,
-          team_members: input.teamMembers || [],
-          preferred_domain: input.preferredDomain,
-          technical_skills: input.technicalSkills,
-          experience_level: input.experienceLevel,
-          github_url: input.githubUrl || null,
-          linkedin_url: input.linkedinUrl || null,
-          portfolio_url: input.portfolioUrl || null,
-          project_highlight: input.projectHighlight || null,
-          motivation: input.motivation,
-          status: 'Submitted',
-        }),
-      });
-    } catch (err) {
-      console.warn('Supabase insert failed, local record preserved:', err);
-    }
   }
 
   return registration;
@@ -643,31 +645,35 @@ export async function updateEventRegistrationStatus(
     updatedAt: new Date().toISOString(),
   };
 
-  registrations[index] = updated;
-  saveRegistrations(registrations);
-
   if (isSupabaseConfigured) {
-    try {
-      const session = await getValidSession();
-      if (session) {
-        await fetch(`${SUPABASE_URL}/rest/v1/event_registrations?id=eq.${registrationId}`, {
-          method: 'PATCH',
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            status: newStatus,
-            reviewer_notes: updated.reviewerNotes,
-            updated_at: updated.updatedAt,
-          }),
-        });
+    const session = await getValidSession();
+    if (!session) throw new Error('Please log in again to update registrations.');
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/event_registrations?id=eq.${encodeURIComponent(registrationId)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation',
+        },
+        body: JSON.stringify({
+          status: newStatus,
+          reviewer_notes: updated.reviewerNotes,
+          updated_at: updated.updatedAt,
+        }),
       }
-    } catch {
-      // fallback
+    );
+    // Row level security hides rows rather than failing, so an empty answer means "not saved".
+    const rows = response.ok ? await response.json().catch(() => []) : [];
+    if (!Array.isArray(rows) || rows.length === 0) {
+      throw new Error('The status was not saved. Check your permissions and try again.');
     }
   }
+
+  registrations[index] = updated;
+  saveRegistrations(registrations);
 
   return updated;
 }

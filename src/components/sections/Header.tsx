@@ -42,7 +42,7 @@ export const Header: React.FC<HeaderProps> = ({
     let active = true;
     getValidSession().then((s) => {
       if (active) setSession(s);
-    });
+    }).catch(() => undefined); // Offline: keep showing the session we have.
     const syncAuth = () => {
       setSession(getCurrentSessionSync());
     };

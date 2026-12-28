@@ -2,6 +2,8 @@
  * Small, dependency-free Supabase client for this landing page.
  * Uses Supabase Auth and PostgREST over HTTPS. Never put a service-role key here.
  */
+import { singleFlight } from './singleFlight';
+
 export type UserRole = 'student' | 'teacher' | 'management';
 
 export interface SupabaseUser {
@@ -134,20 +136,28 @@ async function authRequest<T>(path: string, payload?: unknown): Promise<T> {
   return parseResponse<T>(response);
 }
 
-async function refreshSession(): Promise<SupabaseSession | null> {
+// A refresh token works once. Two refreshes at the same time would log the person out.
+const refreshSession = singleFlight(async (): Promise<SupabaseSession | null> => {
   const current = getSession();
   if (!current?.refresh_token) return null;
-  try {
-    const refreshed = await authRequest<SupabaseSession>('/token?grant_type=refresh_token', {
-      refresh_token: current.refresh_token,
-    });
-    saveSession(refreshed, Boolean(window.localStorage.getItem(SESSION_KEY)));
-    return refreshed;
-  } catch {
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: current.refresh_token }),
+  }).catch(() => null);
+
+  // Being offline or a server problem is not a reason to log out. A refused token is.
+  if (!response || response.status >= 500 || response.status === 429) {
+    throw new Error('We could not reach the login service. Check your connection and try again.');
+  }
+  if (!response.ok) {
     saveSession(null);
     return null;
   }
-}
+  const refreshed = (await response.json()) as SupabaseSession;
+  saveSession(refreshed, Boolean(window.localStorage.getItem(SESSION_KEY)));
+  return refreshed;
+});
 
 export async function getValidSession(): Promise<SupabaseSession | null> {
   const current = getSession();
@@ -376,7 +386,7 @@ export async function completeOAuthCallback(): Promise<boolean> {
 }
 
 export async function signOut() {
-  const session = await getValidSession();
+  const session = await getValidSession().catch(() => null);
   if (session && isSupabaseConfigured) {
     await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
       method: 'POST',

@@ -162,6 +162,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       } else {
         setRegistrations([]);
       }
+    } catch {
+      // The login service cannot be reached. Keep what is on screen and stay logged in.
     } finally {
       setLoading(false);
     }

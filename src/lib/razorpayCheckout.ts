@@ -1,3 +1,5 @@
+import { singleFlight } from './singleFlight';
+
 export interface RazorpaySuccessResponse {
   razorpay_order_id: string;
   razorpay_payment_id: string;
@@ -28,35 +30,28 @@ declare global {
   }
 }
 
+const CHECKOUT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
+
+const loadCheckoutScript = singleFlight(
+  () =>
+    new Promise<void>((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = CHECKOUT_SRC;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => {
+        script.remove(); // So that the next attempt can load it again.
+        reject(new Error('Unable to load Razorpay Checkout. Please check your internet connection.'));
+      };
+      document.head.appendChild(script);
+    })
+);
+
 async function ensureRazorpayScriptLoaded(): Promise<void> {
   if (typeof window === 'undefined') {
     throw new Error('Razorpay Checkout is only available in the browser.');
   }
-  if (window.Razorpay) {
-    return;
-  }
-
-  const existing = document.querySelector<HTMLScriptElement>('script[src*="checkout.razorpay.com/v1/checkout.js"]');
-  if (existing) {
-    await new Promise<void>((resolve, reject) => {
-      if (window.Razorpay) {
-        resolve();
-        return;
-      }
-      existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error('Failed to load Razorpay Checkout SDK.')), { once: true });
-    });
-    if (window.Razorpay) return;
-  }
-
-  await new Promise<void>((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Unable to load Razorpay Checkout. Please check your internet connection.'));
-    document.head.appendChild(script);
-  });
+  if (!window.Razorpay) await loadCheckoutScript();
 }
 
 export async function openRazorpayCheckout(params: RazorpayCheckoutParams): Promise<RazorpaySuccessResponse> {
