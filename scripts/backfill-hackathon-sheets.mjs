@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { handleRetryHackathonSheetsSync } from '../backend/server/hackathonRegisterHandler.js';
+import { syncPendingRegistrations } from '../backend/server/hackathonRegisterHandler.js';
 
 function loadDotEnv(envPath) {
   const raw = fs.readFileSync(envPath, 'utf8');
@@ -23,9 +23,14 @@ function loadDotEnv(envPath) {
 async function main() {
   const envPath = path.resolve(process.cwd(), '.env');
   const env = loadDotEnv(envPath);
-  const result = await handleRetryHackathonSheetsSync({ authHeader: '', env });
-  console.log('Backfill status:', result.statusCode);
-  console.log(JSON.stringify(result.body, null, 2));
+  let hasMore = true;
+  while (hasMore) {
+    const summary = await syncPendingRegistrations(env);
+    const synced = summary.results.filter((r) => r.synced).length;
+    console.log(`Checked ${summary.count}, synced ${synced}.`);
+    for (const failed of summary.results.filter((r) => !r.synced)) console.error(failed.id, failed.error);
+    hasMore = summary.hasMore && synced > 0;
+  }
 }
 
 main().catch((err) => {
