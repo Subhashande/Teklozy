@@ -9,6 +9,7 @@
     "build": "tsc --noEmit -p . && vite build",
     "lint": "eslint .",
     "test": "node --test test/*.test.mjs",
+    "test:db": "node --test test/db/run.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

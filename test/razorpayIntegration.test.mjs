@@ -28,6 +28,9 @@ describe('Razorpay Standard Checkout & Launch Security Integration', () => {
       if (u.includes('/rest/v1/profiles')) {
         return new Response(JSON.stringify([{ role: profileRole }]), { status: 200 });
       }
+      if (u.includes('/rest/v1/hackathon_registrations')) {
+        return new Response('[]', { status: 200 });
+      }
       return new Response('{}', { status: 404 });
     };
     return Promise.resolve()
