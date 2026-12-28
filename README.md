@@ -42,7 +42,7 @@ A responsive React + TypeScript + Vite website with a Supabase-backed login and 
    npm run dev
    ```
 
-5. Open the local URL printed by Vite (normally `http://localhost:5173`).
+5. Open the local URL printed by Vite (normally `http://localhost:5599`).
 
 ## Supabase setup
 
@@ -81,6 +81,9 @@ Vercel's SPA rewrite is configured in `vercel.json` so direct route visits resol
 npm run build
 npm run lint
 npm test
+TEST_DATABASE_URL=postgres://... npm run test:db   # optional locally, always runs in CI
 ```
+
+How the backend is organised, and how to change it safely: [backend/ARCHITECTURE.md](backend/ARCHITECTURE.md).
 
 Before production deployment, run the build and test commands locally after `npm install`, then test the site at mobile (360–430px), tablet (768–1024px) and desktop widths.
