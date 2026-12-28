@@ -185,29 +185,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           </div>
         )}
 
-        {/* Countdown fallback while the event record is unavailable. */}
-        {(subView === 'discover' || subView === 'detail') && !activeEvent && (
-          <div className="mx-auto max-w-5xl px-4 py-20 sm:px-6">
-            <RegistrationCountdown />
-          </div>
-        )}
-
-        {/* Main View: FORGE 2027 National Technology Hackathon + Complete Redesigned Editorial Hackathon Experience */}
+        {/* Main View: FORGE 2027 National Technology Hackathon */}
         {(subView === 'discover' || subView === 'detail') && (
           <ForgeHackathonSection />
-        )}
-
-        {(subView === 'discover' || subView === 'detail') && activeEvent && (
-          <TeklozyHackathonRedesign
-            event={activeEvent}
-            registeredEventIds={registeredEventIds}
-            onOpenMyRegistrations={() => setSubView('my-registrations')}
-            onRegisteredSuccess={handleRegistrationSuccess}
-            onOpenLogin={onOpenLogin}
-            onOpenProfile={() => {
-              if (typeof window !== 'undefined') window.location.hash = '#profile';
-            }}
-          />
         )}
       </main>
 
