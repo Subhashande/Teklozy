@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { TeklozyEvent } from '../../types/events';
 import collaborativeTrioImg from '../../assets/images/hackathon-imgs/Collaborative Learning Tech Trio.png';
+import { ForgeHackathonSection } from './ForgeHackathonSection';
 
 interface EventsLandingViewProps {
   events: TeklozyEvent[];
@@ -158,6 +159,9 @@ export const EventsLandingView: React.FC<EventsLandingViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* FORGE 2027 National Technology Hackathon Section */}
+      <ForgeHackathonSection />
     </div>
   );
 };
