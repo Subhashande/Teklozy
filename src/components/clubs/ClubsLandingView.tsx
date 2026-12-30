@@ -292,7 +292,6 @@ export const ClubsLandingView: React.FC<ClubsLandingViewProps> = ({
           {clubs.map((club, idx) => {
             const isApplied = appliedClubIds.includes(club.id);
             const tags = CLUB_TAGS[club.id] || ['Technology'];
-            const image = CLUB_IMAGES[club.id];
             const accent = club.accentColor || '#0088E0';
             const shortName = CLUB_SHORT_NAMES[club.id] || club.name;
             const Icon = CLUB_ICONS[club.id] || Code2;

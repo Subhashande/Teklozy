@@ -1,60 +1,89 @@
+import { canMove, isClubStatus } from './domain/clubStatus.js';
+import { createDatabase, RAISED_BY_TRIGGER, UNIQUE_VIOLATION } from './lib/database.js';
+import { AppError, withAppErrors } from './lib/errors.js';
 import {
-  generateRandomCode,
-  getProfileRole,
-  getSupabaseConfig,
-  serviceHeaders,
-  verifySupabaseAccessToken,
-} from './supabaseAuth.js';
+  isEmail,
+  isPhone,
+  LIMITS,
+  list,
+  normalizeEmail,
+  normalizePhone,
+  optionalText,
+  text,
+  textList,
+  webUrl,
+} from './lib/text.js';
 import {
+  appendClubApplications,
   CLUB_WORKSHEET_MAP,
   resolveClubWorksheetName,
   syncClubApplicationToSheet,
   updateClubApplicationSheetStatus,
 } from './sheetsHandler.js';
+import { syncPendingRows, syncSavedRecord } from './sheetsSync.js';
+import { authenticate, authorize, generateRandomCode } from './supabaseAuth.js';
 
-function generateClubApplicationId() {
-  return `TK-CLB-2026-${generateRandomCode(8)}`;
-}
+const TABLE = 'club_applications';
+const MEMBERSHIP_ID = /^TK-MBR-[A-Z0-9-]{4,40}$/;
 
-function generateMembershipId() {
-  return `TK-MBR-2026-${generateRandomCode(8)}`;
-}
+const REQUIRED_TEXT = [
+  ['fullName', 'Full Name is required.'],
+  ['college', 'College / Institution is required.'],
+  ['degree', 'Degree is required.'],
+  ['branch', 'Branch / Department is required.'],
+  ['currentYear', 'Academic year is required.'],
+  ['graduationYear', 'Graduation year is required.'],
+  ['location', 'Location is required.'],
+  ['primaryInterest', 'Primary interest / position is required.'],
+  ['reasonForJoining', 'Motivation / reason for joining is required.'],
+];
 
-function validateClubApplicationPayload(body) {
+function validateClubApplication(body, email) {
+  if (!body || typeof body !== 'object') return ['Invalid application payload.'];
   const errors = [];
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-  if (!body || typeof body !== 'object') {
-    return ['Invalid application payload.'];
-  }
-  const clubId = String(body.clubId || '').trim();
-  if (!CLUB_WORKSHEET_MAP[clubId]) {
-    errors.push(`Unsupported clubId "${clubId}".`);
-  }
-  if (!String(body.fullName || '').trim()) errors.push('Full Name is required.');
-  if (!emailRegex.test(String(body.email || '').trim())) errors.push('Valid email address is required.');
-  if (!/^\d{10}$/.test(String(body.phone || '').replace(/\D/g, ''))) errors.push('Valid 10-digit phone number is required.');
-  if (!String(body.college || '').trim()) errors.push('College / Institution is required.');
-  if (!String(body.degree || '').trim()) errors.push('Degree is required.');
-  if (!String(body.branch || '').trim()) errors.push('Branch / Department is required.');
-  if (!String(body.currentYear || '').trim()) errors.push('Academic year is required.');
-  if (!String(body.graduationYear || '').trim()) errors.push('Graduation year is required.');
-  if (!String(body.location || '').trim()) errors.push('Location is required.');
-  if (!String(body.primaryInterest || '').trim()) errors.push('Primary interest / position is required.');
-  if (!String(body.reasonForJoining || '').trim()) errors.push('Motivation / reason for joining is required.');
-  if (!Array.isArray(body.skills) || body.skills.length === 0) errors.push('At least one skill is required.');
+  const clubId = text(body.clubId);
+  if (!Object.hasOwn(CLUB_WORKSHEET_MAP, clubId)) errors.push(`Unsupported clubId "${clubId}".`);
+  for (const [field, message] of REQUIRED_TEXT) if (!text(body[field])) errors.push(message);
+  if (!isEmail(email)) errors.push('Valid email address is required.');
+  if (!isPhone(normalizePhone(body.phone))) errors.push('Valid 10-digit phone number is required.');
+  if (readSkills(body.skills).length === 0) errors.push('At least one skill is required.');
   if (body.consentGiven !== true) errors.push('Consent is required to submit a club application.');
-
-  if (body.resumeStoragePath && String(body.resumeStoragePath).startsWith('data:')) {
-    errors.push('Invalid resume path.');
-  }
-
   return errors;
 }
 
-async function isAdminOrReviewer(user, token, env = process.env) {
-  const role = await getProfileRole(user?.id, token, env);
-  return role === 'management' || role === 'teacher' || role === 'admin';
+const readSkills = (skills) =>
+  list(skills)
+    .map((skill) =>
+      typeof skill === 'string'
+        ? text(skill, LIMITS.short)
+        : { name: text(skill?.name, LIMITS.short), proficiency: text(skill?.proficiency, LIMITS.short) || 'Beginner' }
+    )
+    .filter((skill) => (typeof skill === 'string' ? skill : skill.name));
+
+const readProjects = (projects) =>
+  list(projects)
+    .filter((project) => project && typeof project === 'object')
+    .map((project) => ({
+      title: text(project.title),
+      description: text(project.description, LIMITS.long),
+      technologies: text(project.technologies),
+      type: text(project.type, LIMITS.short),
+      githubUrl: webUrl(project.githubUrl) || undefined,
+      liveDemoUrl: webUrl(project.liveDemoUrl) || undefined,
+    }));
+
+/** A resume must sit directly inside the applicant's own folder. */
+function readResumePath(value, userId) {
+  const path = text(value, 500);
+  if (!path) return null;
+  const folder = `applicants/${userId}/`;
+  if (!path.startsWith(folder) || !/^[A-Za-z0-9._-]+$/.test(path.slice(folder.length))) {
+    throw new AppError(
+      400,
+      'Invalid resume storage path. Resumes must be uploaded under your own account folder.'
+    );
+  }
+  return path;
 }
 
 function mapDbRowToClubApplication(r) {
@@ -113,361 +142,250 @@ function mapDbRowToClubApplication(r) {
   };
 }
 
-export async function handleClubApplicationSubmit({ body, authHeader, env = process.env }) {
-  const token = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
-  if (!token) {
-    return { statusCode: 401, body: { ok: false, error: 'Authentication required. Please log in before applying to a club.' } };
-  }
-
-  const verifiedUser = await verifySupabaseAccessToken(token, env);
-  if (!verifiedUser) {
-    return { statusCode: 401, body: { ok: false, error: 'Your login session is invalid or expired. Please log in again.' } };
-  }
-
-  const validationErrors = validateClubApplicationPayload(body);
-  if (validationErrors.length > 0) {
-    return { statusCode: 400, body: { ok: false, error: validationErrors[0], errors: validationErrors } };
-  }
-
-  const clubId = String(body.clubId).trim();
-  const worksheetName = resolveClubWorksheetName(clubId);
-  const email = String(verifiedUser.email || body.email).trim().toLowerCase();
-  const resumePath = body.resumeStoragePath ? String(body.resumeStoragePath).trim() : null;
-  if (resumePath && !resumePath.startsWith(`applicants/${verifiedUser.id}/`)) {
-    return {
-      statusCode: 400,
-      body: { ok: false, error: 'Invalid resume storage path. Resumes must be uploaded under your own account folder.' },
-    };
-  }
-
-  const { supabaseUrl } = getSupabaseConfig(env);
-  if (!env.SUPABASE_SECRET_KEY && !env.SUPABASE_SERVICE_ROLE_KEY) {
-    return { statusCode: 503, body: { ok: false, error: 'Club applications are temporarily unavailable.' } };
-  }
-  const dbHeaders = serviceHeaders(env);
-
-  // Duplicate check: same email + club_id
-  const dupUrl = new URL(`${supabaseUrl}/rest/v1/club_applications`);
-  dupUrl.searchParams.set('select', 'id,club_name,status');
-  dupUrl.searchParams.set('club_id', `eq.${clubId}`);
-  dupUrl.searchParams.set('email', `eq.${email}`);
-  dupUrl.searchParams.set('limit', '1');
-
-  const dupRes = await fetch(dupUrl.toString(), { headers: dbHeaders });
-  if (dupRes.ok) {
-    const existingRows = await dupRes.json();
-    if (Array.isArray(existingRows) && existingRows.length > 0) {
-      return {
-        statusCode: 409,
-        body: {
-          ok: false,
-          error: `You have already applied to ${worksheetName}. Application ID: ${existingRows[0].id}.`,
-          existingApplicationId: existingRows[0].id,
-        },
-      };
-    }
-  }
-
-  const id = generateClubApplicationId();
+function toRow(body, user, email) {
   const now = new Date().toISOString();
-
-  const dbRow = {
-    id,
+  const clubId = text(body.clubId);
+  const worksheet = resolveClubWorksheetName(clubId);
+  const resumeSize = Number(body.resumeFileSize);
+  return {
+    id: `TK-CLB-2026-${generateRandomCode(8)}`,
     club_id: clubId,
-    club_name: worksheetName,
-    student_id: verifiedUser.id,
-    full_name: String(body.fullName).trim(),
+    club_name: worksheet,
+    student_id: user.id,
+    full_name: text(body.fullName, LIMITS.short),
     email,
-    phone: String(body.phone).trim(),
-    date_of_birth: body.dateOfBirth ? String(body.dateOfBirth).trim() : null,
-    college: String(body.college).trim(),
-    degree: String(body.degree).trim(),
-    branch: String(body.branch).trim(),
-    current_year: String(body.currentYear).trim(),
-    graduation_year: String(body.graduationYear).trim(),
-    location: String(body.location).trim(),
-    current_course: String(body.currentCourse || body.degree).trim(),
-    specialization: String(body.specialization || body.branch).trim(),
-    relevant_coursework: String(body.relevantCoursework || '').trim(),
-    cgpa_or_percentage: body.cgpaOrPercentage ? String(body.cgpaOrPercentage).trim() : null,
-    academic_projects_summary: String(body.academicProjectsSummary || '').trim(),
-    certifications: String(body.certifications || '').trim(),
-    club_specific_interests: Array.isArray(body.clubSpecificInterests) ? body.clubSpecificInterests : [],
-    primary_interest: String(body.primaryInterest).trim(),
-    secondary_interests: Array.isArray(body.secondaryInterests) ? body.secondaryInterests : [],
-    reason_for_joining: String(body.reasonForJoining).trim(),
-    learning_goals: String(body.learningGoals || '').trim(),
-    expected_contributions: String(body.expectedContributions || '').trim(),
-    skills: Array.isArray(body.skills) ? body.skills : [],
-    projects: Array.isArray(body.projects) ? body.projects : [],
-    hackathon_experience: String(body.hackathonExperience || 'None').trim(),
-    community_experience: body.communityExperience ? String(body.communityExperience).trim() : null,
-    leadership_experience: body.leadershipExperience ? String(body.leadershipExperience).trim() : null,
-    resume_file_name: body.resumeFileName ? String(body.resumeFileName).trim() : null,
-    resume_file_size: body.resumeFileSize ? Number(body.resumeFileSize) : null,
-    resume_storage_path: body.resumeStoragePath ? String(body.resumeStoragePath).trim() : null,
-    hours_per_week: String(body.hoursPerWeek || '4-6 hours').trim(),
-    preferred_days: Array.isArray(body.preferredDays) ? body.preferredDays : [],
-    work_mode_preference: String(body.workModePreference || 'Hybrid').trim(),
+    phone: normalizePhone(body.phone),
+    date_of_birth: optionalText(body.dateOfBirth, LIMITS.short),
+    college: text(body.college),
+    degree: text(body.degree),
+    branch: text(body.branch),
+    current_year: text(body.currentYear),
+    graduation_year: text(body.graduationYear),
+    location: text(body.location),
+    current_course: text(body.currentCourse || body.degree),
+    specialization: text(body.specialization || body.branch),
+    relevant_coursework: text(body.relevantCoursework, LIMITS.long),
+    cgpa_or_percentage: optionalText(body.cgpaOrPercentage, LIMITS.short),
+    academic_projects_summary: text(body.academicProjectsSummary, LIMITS.long),
+    certifications: text(body.certifications, LIMITS.long),
+    club_specific_interests: textList(body.clubSpecificInterests),
+    primary_interest: text(body.primaryInterest),
+    secondary_interests: textList(body.secondaryInterests),
+    reason_for_joining: text(body.reasonForJoining, LIMITS.long),
+    learning_goals: text(body.learningGoals, LIMITS.long),
+    expected_contributions: text(body.expectedContributions, LIMITS.long),
+    skills: readSkills(body.skills),
+    projects: readProjects(body.projects),
+    hackathon_experience: text(body.hackathonExperience, LIMITS.long) || 'None',
+    community_experience: optionalText(body.communityExperience, LIMITS.long),
+    leadership_experience: optionalText(body.leadershipExperience, LIMITS.long),
+    resume_file_name: optionalText(body.resumeFileName),
+    resume_file_size: Number.isSafeInteger(resumeSize) && resumeSize > 0 ? resumeSize : null,
+    resume_storage_path: readResumePath(body.resumeStoragePath, user.id),
+    hours_per_week: text(body.hoursPerWeek) || '4-6 hours',
+    preferred_days: textList(body.preferredDays),
+    work_mode_preference: text(body.workModePreference) || 'Hybrid',
     willingness_meetings: body.willingnessMeetings !== false,
     willingness_collaboration: body.willingnessCollaboration !== false,
-    availability_notes: body.availabilityNotes ? String(body.availabilityNotes).trim() : null,
+    availability_notes: optionalText(body.availabilityNotes, LIMITS.long),
     status: 'Submitted',
     consent_given: true,
     reviewer_notes: [],
     sheets_synced: false,
-    sheets_worksheet_name: worksheetName,
+    sheets_worksheet_name: worksheet,
     created_at: now,
     updated_at: now,
   };
-
-  const insertRes = await fetch(`${supabaseUrl}/rest/v1/club_applications`, {
-    method: 'POST',
-    headers: { ...dbHeaders, Prefer: 'return=representation' },
-    body: JSON.stringify(dbRow),
-  });
-
-  if (!insertRes.ok) {
-    const errBody = await insertRes.json().catch(() => ({}));
-    return {
-      statusCode: insertRes.status >= 400 ? insertRes.status : 500,
-      body: {
-        ok: false,
-        error: errBody.message || errBody.hint || 'Failed to save club application to Supabase.',
-        code: errBody.code,
-      },
-    };
-  }
-
-  const insertedRows = await insertRes.json().catch(() => [dbRow]);
-  const savedRow = Array.isArray(insertedRows) && insertedRows[0] ? insertedRows[0] : dbRow;
-  let application = mapDbRowToClubApplication(savedRow);
-
-  // Sync to the club's dedicated worksheet in "Teklozy – Club Registrations 2026"
-  let sheetsSync = { synced: false, worksheet: worksheetName, error: null };
-  try {
-    const sheetRes = await syncClubApplicationToSheet(application, env);
-    const syncedAt = new Date().toISOString();
-    sheetsSync = { synced: true, worksheet: worksheetName, error: null, details: sheetRes };
-    application = {
-      ...application,
-      sheetsSynced: true,
-      sheetsSyncedAt: syncedAt,
-      sheetsWorksheetName: worksheetName,
-    };
-
-    await fetch(`${supabaseUrl}/rest/v1/club_applications?id=eq.${encodeURIComponent(application.id)}`, {
-      method: 'PATCH',
-      headers: dbHeaders,
-      body: JSON.stringify({
-        sheets_synced: true,
-        sheets_sync_error: null,
-        sheets_synced_at: syncedAt,
-        sheets_worksheet_name: worksheetName,
-      }),
-    }).catch(() => undefined);
-  } catch (sheetErr) {
-    const msg = sheetErr instanceof Error ? sheetErr.message : 'Google Sheets sync failed.';
-    sheetsSync = { synced: false, worksheet: worksheetName, error: msg };
-    application = { ...application, sheetsSynced: false, sheetsSyncError: msg, sheetsWorksheetName: worksheetName };
-    console.error('[Teklozy Club Sheets Sync Error]', application.id, msg);
-
-    await fetch(`${supabaseUrl}/rest/v1/club_applications?id=eq.${encodeURIComponent(application.id)}`, {
-      method: 'PATCH',
-      headers: dbHeaders,
-      body: JSON.stringify({
-        sheets_synced: false,
-        sheets_sync_error: msg,
-        sheets_worksheet_name: worksheetName,
-      }),
-    }).catch(() => undefined);
-  }
-
-  return {
-    statusCode: 201,
-    body: { ok: true, application, sheetsSync },
-  };
 }
 
-export async function handleClubApplicationStatusUpdate({ body, authHeader, env = process.env }) {
-  const token = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
-  if (!token) {
-    return { statusCode: 401, body: { ok: false, error: 'Admin authentication required.' } };
-  }
-  const verifiedUser = await verifySupabaseAccessToken(token, env);
-  if (!verifiedUser) {
-    return { statusCode: 401, body: { ok: false, error: 'Invalid or expired access token.' } };
-  }
-  const allowed = await isAdminOrReviewer(verifiedUser, token, env);
-  if (!allowed) {
-    return { statusCode: 403, body: { ok: false, error: 'Forbidden: admin or reviewer permissions required.' } };
-  }
-
-  const applicationId = String(body?.applicationId || '').trim();
-  const newStatus = String(body?.status || '').trim();
-  const validStatuses = ['Draft', 'Submitted', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Accepted', 'Waitlisted', 'Rejected', 'Withdrawn'];
-  if (!applicationId || !validStatuses.includes(newStatus)) {
-    return { statusCode: 400, body: { ok: false, error: 'Valid applicationId and status are required.' } };
-  }
-
-  const { supabaseUrl } = getSupabaseConfig(env);
-  if (!env.SUPABASE_SECRET_KEY && !env.SUPABASE_SERVICE_ROLE_KEY) {
-    return { statusCode: 503, body: { ok: false, error: 'Club application updates are temporarily unavailable.' } };
-  }
-  const dbHeaders = serviceHeaders(env);
-
-  const now = new Date().toISOString();
-  const patchBody = {
-    status: newStatus,
-    updated_at: now,
-  };
-  if (newStatus === 'Accepted') {
-    patchBody.membership_id = body.membershipId || generateMembershipId();
-    patchBody.membership_issued_at = now;
-  }
-
-  const expectedStatus = body?.expectedStatus ? String(body.expectedStatus).trim() : '';
-  const patchUrl = new URL(`${supabaseUrl}/rest/v1/club_applications`);
-  patchUrl.searchParams.set('id', `eq.${applicationId}`);
-  if (expectedStatus) {
-    patchUrl.searchParams.set('status', `eq.${expectedStatus}`);
-  }
-
-  const patchRes = await fetch(patchUrl.toString(), {
-    method: 'PATCH',
-    headers: { ...dbHeaders, Prefer: 'return=representation' },
-    body: JSON.stringify(patchBody),
-  });
-
-  if (!patchRes.ok) {
-    const err = await patchRes.json().catch(() => ({}));
-    return { statusCode: patchRes.status, body: { ok: false, error: err.message || 'Failed to update application status.' } };
-  }
-
-  const updatedRows = await patchRes.json();
-  if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
-    if (expectedStatus) {
-      return {
-        statusCode: 409,
-        body: { ok: false, error: 'This application was updated by another reviewer. Please refresh and try again.' },
-      };
-    }
-    return { statusCode: 404, body: { ok: false, error: 'Application not found.' } };
-  }
-
-  const updatedApp = mapDbRowToClubApplication(updatedRows[0]);
-  let sheetsUpdate = { updated: false };
-  try {
-    sheetsUpdate = await updateClubApplicationSheetStatus(updatedApp, env);
-  } catch (err) {
-    sheetsUpdate = { updated: false, error: err instanceof Error ? err.message : 'Sheets status sync failed' };
-  }
-
-  return {
-    statusCode: 200,
-    body: { ok: true, application: updatedApp, sheetsUpdate },
-  };
-}
-
-export async function handleWithdrawClubApplication({ body, authHeader, env = process.env }) {
-  const token = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
-  if (!token) {
-    return { statusCode: 401, body: { ok: false, error: 'Authentication required.' } };
-  }
-  const verifiedUser = await verifySupabaseAccessToken(token, env);
-  if (!verifiedUser) {
-    return { statusCode: 401, body: { ok: false, error: 'Invalid or expired access token.' } };
-  }
-
-  const applicationId = String(body?.applicationId || '').trim();
-  if (!applicationId) {
-    return { statusCode: 400, body: { ok: false, error: 'applicationId is required.' } };
-  }
-
-  const { supabaseUrl } = getSupabaseConfig(env);
-  if (!env.SUPABASE_SECRET_KEY && !env.SUPABASE_SERVICE_ROLE_KEY) {
-    return { statusCode: 503, body: { ok: false, error: 'Club application withdrawal is temporarily unavailable.' } };
-  }
-  const dbHeaders = serviceHeaders(env);
-
-  const now = new Date().toISOString();
-  const patchRes = await fetch(
-    `${supabaseUrl}/rest/v1/club_applications?id=eq.${encodeURIComponent(applicationId)}&student_id=eq.${encodeURIComponent(verifiedUser.id)}`,
-    {
-      method: 'PATCH',
-      headers: { ...dbHeaders, Prefer: 'return=representation' },
-      body: JSON.stringify({ status: 'Withdrawn', updated_at: now }),
-    }
+const alreadyApplied = (clubName, existing) =>
+  new AppError(
+    409,
+    `You have already applied to ${clubName}.${existing ? ` Application ID: ${existing.id}.` : ''}`,
+    existing ? { existingApplicationId: existing.id } : {}
   );
 
-  if (!patchRes.ok) {
-    return { statusCode: patchRes.status, body: { ok: false, error: 'Failed to withdraw application.' } };
-  }
-  const rows = await patchRes.json();
-  if (!Array.isArray(rows) || rows.length === 0) {
-    return { statusCode: 404, body: { ok: false, error: 'Application not found for your account.' } };
-  }
+const twoClubLimit = () => {
+  throw new AppError(409, 'You can hold at most two club places at a time.');
+};
 
-  const updatedApp = mapDbRowToClubApplication(rows[0]);
-  try {
-    await updateClubApplicationSheetStatus(updatedApp, env);
-  } catch {
-    // Non-destructive if Sheets fails
-  }
+const updatedElsewhere = () =>
+  new AppError(409, 'This application was updated by another reviewer. Please refresh and try again.');
 
-  return { statusCode: 200, body: { ok: true, application: updatedApp } };
-}
+export const handleClubApplicationSubmit = withAppErrors(async ({ body, authHeader, env = process.env }) => {
+  const { user } = await authenticate(
+    authHeader,
+    env,
+    'Authentication required. Please log in before applying to a club.'
+  );
+  const email = normalizeEmail(user.email || body?.email);
+  const errors = validateClubApplication(body, email);
+  if (errors.length > 0) throw new AppError(400, errors[0], { errors });
 
-export async function handleRetryClubSheetsSync({ authHeader, env = process.env }) {
-  const { supabaseUrl, anonKey, serviceRoleKey } = getSupabaseConfig(env);
-  const token = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
-  if (!token) {
-    return { statusCode: 401, body: { ok: false, error: 'Authentication required.' } };
-  }
-  const user = await verifySupabaseAccessToken(token, env);
-  if (!user) return { statusCode: 401, body: { ok: false, error: 'Invalid or expired token.' } };
-  const role = await getProfileRole(user.id, token, env);
-  if (role !== 'management' && role !== 'admin') {
-    return { statusCode: 403, body: { ok: false, error: 'Management permissions are required to trigger Sheets backfill.' } };
-  }
-  if (!env.GOOGLE_CLUBS_SHEET_ID) {
-    return { statusCode: 400, body: { ok: false, error: 'GOOGLE_CLUBS_SHEET_ID is not configured.' } };
-  }
+  const row = toRow(body, user, email);
+  const db = createDatabase(env);
+  const findExisting = async () =>
+    (await db.select(TABLE, {
+      select: 'id,club_name,status',
+      club_id: `eq.${row.club_id}`,
+      email: `eq.${email}`,
+      limit: '1',
+    }))[0];
 
-  if (!env.SUPABASE_SECRET_KEY && !env.SUPABASE_SERVICE_ROLE_KEY) {
-    return { statusCode: 503, body: { ok: false, error: 'Club Sheets sync is temporarily unavailable.' } };
-  }
-  const dbHeaders = serviceHeaders(env);
+  const existing = await findExisting();
+  if (existing) throw alreadyApplied(row.club_name, existing);
 
-  const res = await fetch(`${supabaseUrl}/rest/v1/club_applications?sheets_synced=eq.false&order=created_at.asc`, {
-    headers: dbHeaders,
+  // The database has the last word when two requests arrive together.
+  const inserted = await db.insert(TABLE, row, {
+    handled: { [UNIQUE_VIOLATION]: () => null, [RAISED_BY_TRIGGER]: twoClubLimit },
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    return { statusCode: res.status, body: { ok: false, error: err.message || 'Failed to query unsynced applications.' } };
-  }
+  if (!inserted) throw alreadyApplied(row.club_name, await findExisting());
 
-  const rows = await res.json();
-  const results = [];
-  for (const r of rows) {
-    const app = mapDbRowToClubApplication(r);
-    try {
-      const sheetRes = await syncClubApplicationToSheet(app, env);
-      await fetch(`${supabaseUrl}/rest/v1/club_applications?id=eq.${encodeURIComponent(app.id)}`, {
-        method: 'PATCH',
-        headers: dbHeaders,
-        body: JSON.stringify({
-          sheets_synced: true,
-          sheets_sync_error: null,
-          sheets_synced_at: new Date().toISOString(),
-          sheets_worksheet_name: sheetRes.worksheet,
-        }),
-      });
-      results.push({ id: app.id, clubId: app.clubId, worksheet: sheetRes.worksheet, synced: true });
-    } catch (err) {
-      results.push({ id: app.id, clubId: app.clubId, synced: false, error: err instanceof Error ? err.message : 'Sync failed' });
-    }
-  }
+  const application = mapDbRowToClubApplication(inserted[0] || row);
+  const worksheet = row.club_name;
+  const sheetsSync = await syncSavedRecord({
+    db,
+    table: TABLE,
+    id: application.id,
+    sync: () => syncClubApplicationToSheet(application, env),
+    extraState: { sheets_worksheet_name: worksheet },
+  });
+  return {
+    statusCode: 201,
+    body: {
+      ok: true,
+      application: {
+        ...application,
+        sheetsSynced: sheetsSync.synced,
+        sheetsSyncedAt: sheetsSync.syncedAt,
+        sheetsWorksheetName: worksheet,
+      },
+      sheetsSync: { ...sheetsSync, worksheet },
+    },
+  };
+});
 
-  return { statusCode: 200, body: { ok: true, count: rows.length, results } };
+/**
+ * Moves an application to a new status. The update only applies while the status is still the
+ * one that was read, so two reviewers working at once cannot silently overwrite each other.
+ */
+async function moveApplication(db, current, status, extra = {}) {
+  const rows = await db.update(TABLE, { status, updated_at: new Date().toISOString(), ...extra }, {
+    params: { id: `eq.${current.id}`, status: `eq.${current.status}` },
+    handled: { [RAISED_BY_TRIGGER]: twoClubLimit },
+  });
+  if (!rows[0]) throw updatedElsewhere();
+  return rows[0];
 }
+
+async function copyStatusToSheet(application, env) {
+  try {
+    return await updateClubApplicationSheetStatus(application, env);
+  } catch (error) {
+    console.error('[Club Sheets Status Error]', application.id, error);
+    return { updated: false, error: 'Google Sheets status sync failed.' };
+  }
+}
+
+export const handleClubApplicationStatusUpdate = withAppErrors(async ({ body, authHeader, env = process.env }) => {
+  const { user } = await authorize(
+    authHeader,
+    env,
+    ['management', 'teacher', 'admin'],
+    'Forbidden: admin or reviewer permissions required.'
+  );
+  const applicationId = text(body?.applicationId);
+  const status = text(body?.status);
+  if (!applicationId || !isClubStatus(status)) {
+    throw new AppError(400, 'Valid applicationId and status are required.');
+  }
+
+  const db = createDatabase(env);
+  const [current] = await db.select(TABLE, { select: '*', id: `eq.${applicationId}`, limit: '1' });
+  if (!current) throw new AppError(404, 'Application not found.');
+  if (body.expectedStatus && body.expectedStatus !== current.status) throw updatedElsewhere();
+
+  const note = text(body.reviewerNote, LIMITS.long);
+  const sameStatus = current.status === status;
+  if (!sameStatus && !canMove(current.status, status)) {
+    throw new AppError(409, `An application that is ${current.status} cannot be changed to ${status}.`);
+  }
+
+  let row = current;
+  if (!sameStatus || note) {
+    const extra = {};
+    // A membership ID, once issued, is never replaced.
+    if (status === 'Accepted' && !current.membership_id) {
+      extra.membership_id = MEMBERSHIP_ID.test(body.membershipId || '')
+        ? body.membershipId
+        : `TK-MBR-2026-${generateRandomCode(8)}`;
+      extra.membership_issued_at = new Date().toISOString();
+    }
+    if (note) {
+      extra.reviewer_notes = [
+        ...(Array.isArray(current.reviewer_notes) ? current.reviewer_notes : []),
+        {
+          id: `note-${generateRandomCode(8)}`,
+          authorId: user.id,
+          authorName: text(body.reviewerName, LIMITS.short) || 'Admissions Reviewer',
+          note,
+          createdAt: new Date().toISOString(),
+        },
+      ];
+    }
+    row = await moveApplication(db, current, status, extra);
+  }
+
+  const application = mapDbRowToClubApplication(row);
+  return {
+    statusCode: 200,
+    body: { ok: true, application, sheetsUpdate: await copyStatusToSheet(application, env) },
+  };
+});
+
+export const handleWithdrawClubApplication = withAppErrors(async ({ body, authHeader, env = process.env }) => {
+  const { user } = await authenticate(authHeader, env);
+  const applicationId = text(body?.applicationId);
+  if (!applicationId) throw new AppError(400, 'applicationId is required.');
+
+  const db = createDatabase(env);
+  const [current] = await db.select(TABLE, {
+    select: '*',
+    id: `eq.${applicationId}`,
+    student_id: `eq.${user.id}`,
+    limit: '1',
+  });
+  if (!current) throw new AppError(404, 'Application not found for your account.');
+  if (current.status === 'Withdrawn') {
+    return { statusCode: 200, body: { ok: true, application: mapDbRowToClubApplication(current) } };
+  }
+  if (!canMove(current.status, 'Withdrawn')) {
+    throw new AppError(409, `An application that is ${current.status} cannot be withdrawn.`);
+  }
+
+  const application = mapDbRowToClubApplication(await moveApplication(db, current, 'Withdrawn'));
+  await copyStatusToSheet(application, env);
+  return { statusCode: 200, body: { ok: true, application } };
+});
+
+export const handleRetryClubSheetsSync = withAppErrors(async ({ authHeader, env = process.env }) => {
+  await authorize(
+    authHeader,
+    env,
+    ['management', 'admin'],
+    'Management permissions are required to trigger Sheets backfill.'
+  );
+  if (!env.GOOGLE_CLUBS_SHEET_ID) throw new AppError(400, 'GOOGLE_CLUBS_SHEET_ID is not configured.');
+
+  const summary = await syncPendingRows({
+    db: createDatabase(env),
+    table: TABLE,
+    groupBy: (row) => row.club_id,
+    stateFor: (clubId) => ({ sheets_worksheet_name: CLUB_WORKSHEET_MAP[clubId] }),
+    append: async (rows, clubId) => {
+      const { worksheet, duplicates } = await appendClubApplications(clubId, rows.map(mapDbRowToClubApplication), env);
+      return rows.map((row) => ({ id: row.id, clubId, worksheet, synced: true, duplicate: duplicates.has(row.id) }));
+    },
+  });
+  return { statusCode: 200, body: { ok: true, ...summary } };
+});

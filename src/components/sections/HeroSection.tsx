@@ -1,23 +1,18 @@
 import React from 'react';
 import {
   ArrowRight,
-  Play,
   Sparkles,
   Zap,
   ShieldCheck,
 } from 'lucide-react';
 
 interface HeroSectionProps {
-  activeLevelId: number;
   onScrollToLevel: (levelId: number) => void;
-  onOpenContact?: () => void;
   onOpenLogin?: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
-  activeLevelId,
   onScrollToLevel,
-  onOpenContact,
   onOpenLogin,
 }) => {
   return (
@@ -112,5 +107,4 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   );
 };
 
-export default HeroSection;
 

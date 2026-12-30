@@ -29,10 +29,10 @@ import comm2 from '../assets/images/community/community-2.webp';
 import comm3 from '../assets/images/community/community-3.webp';
 
 // Unsplash photography helper with consistent parameters
-export const u = (id: string, w = 600, h = 400) =>
+const u = (id: string, w = 600, h = 400) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&h=${h}&crop=entropy&q=75`;
 
-export interface ActivityItem {
+interface ActivityItem {
   title: string;
   description: string;
   badge: string;
@@ -72,7 +72,7 @@ export const SHARED_SECTION_ASSETS = {
 };
 
 // Domain-specific configuration for all 5 official Teklozy Clubs
-export const CLUB_CONFIGS: Record<string, ClubDomainConfig> = {
+const CLUB_CONFIGS: Record<string, ClubDomainConfig> = {
   'design-creative-club': {
     badgeLabel: 'Design & Creative Club',
     heroImage: designClubImg,

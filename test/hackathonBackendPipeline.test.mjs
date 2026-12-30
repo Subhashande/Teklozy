@@ -1,10 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import {
-  handleHackathonRegistration,
-  handleRetryHackathonSheetsSync,
-} from '../backend/server/hackathonRegisterHandler.js';
+import { handleHackathonRegistration } from '../backend/server/hackathonRegisterHandler.js';
 
 const { privateKey } = crypto.generateKeyPairSync('rsa', {
   modulusLength: 2048,

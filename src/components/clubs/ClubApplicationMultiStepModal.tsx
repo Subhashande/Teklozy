@@ -92,48 +92,35 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
 
   const [clubSpecificInterests, setClubSpecificInterests] = useState<string[]>([defaultInterests[0]]);
   const [primaryInterest, setPrimaryInterest] = useState(defaultInterests[0]);
-  const [secondaryInterests, setSecondaryInterests] = useState<string[]>([]);
   const [reasonForJoining, setReasonForJoining] = useState('');
   const [learningGoals, setLearningGoals] = useState('');
-  const [expectedContributions, setExpectedContributions] = useState('');
 
   // STEP 4: Technical & Practical Skills
-  const [skills, setSkills] = useState<ApplicantSkill[]>([
-    { name: 'JavaScript / TypeScript', proficiency: 'Intermediate' },
-    { name: 'Git & GitHub', proficiency: 'Intermediate' },
-  ]);
+  const [skills, setSkills] = useState<ApplicantSkill[]>([]);
   const [newSkillName, setNewSkillName] = useState('');
   const [newSkillProficiency, setNewSkillProficiency] = useState<SkillProficiency>('Beginner');
 
   // STEP 5: Experience & Projects
   const [projects, setProjects] = useState<ApplicantProject[]>([
-    {
-      title: 'Student Productivity Dashboard',
-      description: 'Web application organizing assignments, exams, and peer notes with instant search.',
-      technologies: 'React, Tailwind, Supabase',
-      type: 'Individual',
-      githubUrl: 'https://github.com/example/student-dashboard',
-    },
+    { title: '', description: '', technologies: '', type: 'Individual' },
   ]);
   const [hackathonExperience, setHackathonExperience] = useState('1–2 Hackathons');
   const [communityExperience, setCommunityExperience] = useState('');
-  const [leadershipExperience, setLeadershipExperience] = useState('');
 
   // STEP 6: Resume & Supporting Documents
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [resumeFileName, setResumeFileName] = useState<string>('');
   const [resumeFileSize, setResumeFileSize] = useState<number>(0);
+  const [resumeStoragePath, setResumeStoragePath] = useState<string>('');
   const [resumeBase64Url, setResumeBase64Url] = useState<string>('');
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isUploadingFile, setIsUploadingFile] = useState<boolean>(false);
 
   // STEP 7: Availability & Commitment
   const [hoursPerWeek, setHoursPerWeek] = useState('4–6 hours/week');
-  const [preferredDays, setPreferredDays] = useState<string[]>(['Saturday', 'Sunday']);
   const [workModePreference, setWorkModePreference] = useState('Hybrid (Online sync + Meetups)');
   const [willingnessMeetings, setWillingnessMeetings] = useState(true);
   const [willingnessCollaboration, setWillingnessCollaboration] = useState(true);
-  const [availabilityNotes, setAvailabilityNotes] = useState('');
 
   // STEP 8: Consent
   const [consentGiven, setConsentGiven] = useState(false);
@@ -272,6 +259,7 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
       setResumeFile(file);
       setResumeFileName(uploadResult.fileName);
       setResumeFileSize(uploadResult.fileSize);
+      setResumeStoragePath(uploadResult.storagePath);
       setResumeBase64Url(uploadResult.base64Data || '');
     } catch (err: any) {
       setErrorMessage(err.message || 'File upload failed.');
@@ -284,6 +272,7 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
     setResumeFile(null);
     setResumeFileName('');
     setResumeFileSize(0);
+    setResumeStoragePath('');
     setResumeBase64Url('');
     setUploadProgress(0);
   };
@@ -307,7 +296,7 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
 
     const titledProjects: ApplicantProject[] = projects
       .map((p, idx) =>
-        idx === 0 && (!p.githubUrl?.trim() || p.githubUrl === 'https://github.com/example/student-dashboard')
+        idx === 0 && !p.githubUrl?.trim()
           ? { ...p, githubUrl: githubProfileUrl.trim() }
           : p
       )
@@ -352,24 +341,20 @@ export const ClubApplicationMultiStepModal: React.FC<ClubApplicationMultiStepMod
         certifications: certifications.trim() || 'N/A',
         clubSpecificInterests,
         primaryInterest: primaryInterest || clubSpecificInterests[0] || 'General',
-        secondaryInterests,
         reasonForJoining: reasonForJoining.trim(),
-        learningGoals: learningGoals.trim() || 'Grow technical and collaboration skills.',
-        expectedContributions: expectedContributions.trim() || 'Active participation in sprint projects.',
+        learningGoals: learningGoals.trim(),
         skills,
         projects: normalizedProjects,
         hackathonExperience,
         communityExperience: communityExperience.trim() || undefined,
-        leadershipExperience: leadershipExperience.trim() || undefined,
         resumeFileName,
         resumeFileSize,
+        resumeStoragePath,
         resumeBase64Url,
         hoursPerWeek,
-        preferredDays,
         workModePreference,
         willingnessMeetings,
         willingnessCollaboration,
-        availabilityNotes: availabilityNotes.trim() || undefined,
         consentGiven: true,
       });
 

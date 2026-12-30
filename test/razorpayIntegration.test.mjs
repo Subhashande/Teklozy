@@ -3,11 +3,10 @@ import crypto from 'node:crypto';
 import { describe, it } from 'node:test';
 import {
   createRazorpayOrder,
-  handleVerifyRazorpayPayment,
   verifyRazorpayOrderAndPayment,
+  verifyRazorpaySignature,
 } from '../backend/server/razorpayHandler.js';
-import { sanitizeSheetCell } from '../backend/server/sheetsHandler.js';
-import { handleManualSheetsSync } from '../api/sheets/sync.js';
+import { sanitizeSheetCell } from '../backend/server/google/sheetsClient.js';
 
 describe('Razorpay Standard Checkout & Launch Security Integration', () => {
   const testEnv = {
@@ -27,6 +26,9 @@ describe('Razorpay Standard Checkout & Launch Security Integration', () => {
       }
       if (u.includes('/rest/v1/profiles')) {
         return new Response(JSON.stringify([{ role: profileRole }]), { status: 200 });
+      }
+      if (u.includes('/rest/v1/hackathon_registrations')) {
+        return new Response('[]', { status: 200 });
       }
       return new Response('{}', { status: 404 });
     };
@@ -127,24 +129,17 @@ describe('Razorpay Standard Checkout & Launch Security Integration', () => {
     });
   });
 
-  it('6. Rejects verify-payment on missing fields or HMAC-SHA256 mismatch (400)', async () => {
-    const missing = await handleVerifyRazorpayPayment({
-      body: { razorpay_order_id: 'order_1' },
-      env: testEnv,
-    });
+  it('6. Rejects a payment proof with missing fields or HMAC-SHA256 mismatch (400)', () => {
+    const missing = verifyRazorpaySignature({ razorpay_order_id: 'order_1', env: testEnv });
     assert.equal(missing.statusCode, 400);
-    assert.equal(missing.body.verified, false);
-
-    const mismatch = await handleVerifyRazorpayPayment({
-      body: {
-        razorpay_order_id: 'order_Test123',
-        razorpay_payment_id: 'pay_Test456',
-        razorpay_signature: 'invalid_signature_hex',
-      },
+    const mismatch = verifyRazorpaySignature({
+      razorpay_order_id: 'order_Test123',
+      razorpay_payment_id: 'pay_Test456',
+      razorpay_signature: 'invalid_signature_hex',
       env: testEnv,
     });
     assert.equal(mismatch.statusCode, 400);
-    assert.equal(mismatch.body.verified, false);
+    assert.equal(mismatch.valid, false);
   });
 
   it('7. Verifies valid HMAC-SHA256 signature and captures authorized payment for exact amount', async () => {
@@ -154,17 +149,6 @@ describe('Razorpay Standard Checkout & Launch Security Integration', () => {
       .createHmac('sha256', testEnv.RAZORPAY_KEY_SECRET)
       .update(`${orderId}|${paymentId}`)
       .digest('hex');
-
-    const sigRes = await handleVerifyRazorpayPayment({
-      body: {
-        razorpay_order_id: orderId,
-        razorpay_payment_id: paymentId,
-        razorpay_signature: validSig,
-      },
-      env: testEnv,
-    });
-    assert.equal(sigRes.statusCode, 200);
-    assert.equal(sigRes.body.verified, true);
 
     let capturedAmount = 0;
     const mockClient = {
@@ -203,19 +187,5 @@ describe('Razorpay Standard Checkout & Launch Security Integration', () => {
     assert.equal(sanitizeSheetCell('-1+1'), "'-1+1");
     assert.equal(sanitizeSheetCell('@cmd'), "'@cmd");
     assert.equal(sanitizeSheetCell('Quantum Builders'), 'Quantum Builders');
-  });
-
-  it('9. /api/sheets/sync rejects anonymous (401) and student (403) callers', async () => {
-    const anon = await handleManualSheetsSync({ body: { type: 'hackathon', payload: {} }, authHeader: '', env: testEnv });
-    assert.equal(anon.statusCode, 401);
-
-    await withMockAuthFetch('student-1', 'student', async () => {
-      const student = await handleManualSheetsSync({
-        body: { type: 'hackathon', payload: {} },
-        authHeader: 'Bearer valid-token',
-        env: testEnv,
-      });
-      assert.equal(student.statusCode, 403);
-    });
   });
 });

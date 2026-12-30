@@ -32,7 +32,7 @@ interface CareerLevelsPageProps {
  * (Lenis) and the GSAP scroll animations live only while this view is mounted and
  * are cleaned up when it unmounts.
  */
-export const CareerLevelsPage: React.FC<CareerLevelsPageProps> = ({
+const CareerLevelsPage: React.FC<CareerLevelsPageProps> = ({
   anchor,
   anchorNonce,
   onOpenContact,
@@ -112,9 +112,7 @@ export const CareerLevelsPage: React.FC<CareerLevelsPageProps> = ({
 
       {/* 2. Connected Modular Hero Section */}
       <HeroSection
-        activeLevelId={activeLevelId}
         onScrollToLevel={scrollToLevel}
-        onOpenContact={onOpenContact}
         onOpenLogin={() => scrollToLevel(1)}
       />
 
@@ -122,12 +120,11 @@ export const CareerLevelsPage: React.FC<CareerLevelsPageProps> = ({
       <JourneySection
         activeLevelId={activeLevelId}
         onActiveLevelChange={setActiveLevelId}
-        onScrollToLevel={scrollToLevel}
         onOpenContact={onOpenContact}
       />
 
       {/* 4. Success Stories from Our Community (Combined Achievements & Collaboration) */}
-      <Achivements onOpenContact={onOpenContact} />
+      <Achivements />
 
       {/* 5. Statement Footer */}
       <Footer

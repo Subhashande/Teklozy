@@ -6,7 +6,6 @@ import path from 'node:path';
 describe('Teklozy team page roster', () => {
   const teamData = fs.readFileSync(path.resolve('src/data/teamData.ts'), 'utf8');
   const teamPage = fs.readFileSync(path.resolve('src/components/pages/TeamPage.tsx'), 'utf8');
-  const teamCard = fs.readFileSync(path.resolve('src/components/team/TeamCard.tsx'), 'utf8');
 
   it('publishes the four requested profiles in the requested order', () => {
     const names = ['Gagan Dileep Vemula', 'Harsha Vardhan Dumpa', 'Tangirala Venkata Raghavendra Pranay'];

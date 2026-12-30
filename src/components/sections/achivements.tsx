@@ -16,13 +16,13 @@ import logoPng from '../../assets/images/erasebg-teklozy.webp';
 import startupIndiaLogo from '../../assets/images/startup-india-mark.webp';
 
 
-export interface CommunityCard {
+interface CommunityCard {
   name: string;
   role: string;
   image: string;
 }
 
-export type ColumnData =
+type ColumnData =
   | { type: 'single'; card: CommunityCard }
   | { type: 'stacked'; topCard: CommunityCard; bottomCard: CommunityCard };
 
@@ -95,11 +95,7 @@ const COLUMNS: ColumnData[] = [
 // Duplicate columns array for seamless infinite marquee loop
 const REPEATED_COLUMNS = [...COLUMNS, ...COLUMNS];
 
-export interface AchivementsProps {
-  onOpenContact?: () => void;
-}
-
-export const Achivements: React.FC<AchivementsProps> = ({ onOpenContact }) => {
+export const Achivements: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
 
@@ -411,4 +407,3 @@ export const Achivements: React.FC<AchivementsProps> = ({ onOpenContact }) => {
   );
 };
 
-export default Achivements;

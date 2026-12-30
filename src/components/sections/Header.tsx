@@ -42,7 +42,7 @@ export const Header: React.FC<HeaderProps> = ({
     let active = true;
     getValidSession().then((s) => {
       if (active) setSession(s);
-    });
+    }).catch(() => undefined); // Offline: keep showing the session we have.
     const syncAuth = () => {
       setSession(getCurrentSessionSync());
     };
@@ -116,15 +116,6 @@ export const Header: React.FC<HeaderProps> = ({
       document.removeEventListener('pointerdown', onPointer);
     };
   }, [mobileMenuOpen]);
-
-  const skipToContent = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const target = document.querySelector<HTMLElement>('main, section');
-    if (!target) return;
-    target.setAttribute('tabindex', '-1');
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: 'start' });
-  };
 
   const close = () => setMobileMenuOpen(false);
   const goHome = () => {
@@ -387,4 +378,3 @@ export const Header: React.FC<HeaderProps> = ({
   );
 };
 
-export default Header;

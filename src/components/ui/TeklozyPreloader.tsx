@@ -156,4 +156,3 @@ export const TeklozyPreloader: React.FC<TeklozyPreloaderProps> = ({ onComplete, 
   );
 };
 
-export default TeklozyPreloader;

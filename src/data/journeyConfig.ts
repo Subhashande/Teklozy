@@ -2,19 +2,6 @@ import { Level } from '../types/journey';
 
 export type { Level };
 
-export const TUNABLES = {
-  viewBoxWidth: 12000,
-  viewBoxHeight: 800,
-  levelWidthVw: 100, // 100vw per level
-  scrub: 0.8,
-  endScrollMultiplier: 0.9, // scroll distance = worldWidth * 0.9
-  cameraOffsetRatio: 0.35, // Telo sits at ~35% of the screen
-  parallaxDepthFar: 0.35,
-  parallaxDepthMid: 0.75,
-  lookAheadPx: 14,
-  runVelocityThreshold: 30,
-};
-
 // 10 Steps specified by user:
 export const LEVELS: Level[] = [
   {
@@ -206,25 +193,4 @@ export const LEVELS: Level[] = [
     toy: 'trophy',
   },
 ];
-
-// Continuous Serpentine River Path in a 12000 x 800 viewBox (1200 per level)
-export const PATH_D = (() => {
-  let d = 'M 0 520';
-  for (let i = 0; i < 10; i++) {
-    const x = i * 1200;
-    const up = i % 2 === 0;
-    d += ` C ${x + 300} ${up ? 260 : 700}, ${x + 700} ${up ? 700 : 260}, ${x + 1200} 520`;
-  }
-  return d;
-})();
-
-export const CAREER_OPTIONS = [
-  { id: 'frontend', name: 'Frontend Engineer', color: '#0088E0', icon: '⚡', role: 'UI Precision & Systems' },
-  { id: 'backend', name: 'Backend Engineer', color: '#2563EB', icon: '🛡️', role: 'APIs, Databases & Scale' },
-  { id: 'ai', name: 'AI Engineer', color: '#1D4ED8', icon: '🧠', role: 'LLMs, Agents & RAG' },
-  { id: 'fullstack', name: 'Full-Stack Dev', color: '#0077CC', icon: '🚀', role: 'End-to-End Product Shipper' },
-  { id: 'product', name: 'Product Engineer', color: '#0284C7', icon: '🎯', role: 'User Empathy & Analytics' },
-];
-
-
 

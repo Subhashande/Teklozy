@@ -27,14 +27,14 @@ export interface ApplicantProject {
   liveDemoUrl?: string;
 }
 
-export interface ReviewerNote {
+interface ReviewerNote {
   id: string;
   authorName: string;
   note: string;
   createdAt: string;
 }
 
-export interface ClubAnnouncement {
+interface ClubAnnouncement {
   id: string;
   date: string;
   title: string;
@@ -108,10 +108,10 @@ export interface ClubApplication {
   // STEP 3: Interests & Preferences
   clubSpecificInterests: string[];
   primaryInterest: string;
-  secondaryInterests: string[];
+  secondaryInterests?: string[];
   reasonForJoining: string;
   learningGoals: string;
-  expectedContributions: string;
+  expectedContributions?: string;
 
   // STEP 4: Technical & Practical Skills
   skills: ApplicantSkill[];
@@ -130,7 +130,7 @@ export interface ClubApplication {
 
   // STEP 7: Availability & Commitment
   hoursPerWeek: string;
-  preferredDays: string[];
+  preferredDays?: string[];
   workModePreference: string;
   willingnessMeetings: boolean;
   willingnessCollaboration: boolean;
@@ -152,20 +152,6 @@ export interface ClubApplication {
   sheetsSyncError?: string;
   sheetsSyncedAt?: string;
   sheetsWorksheetName?: string;
-}
-
-export interface ClubMembership {
-  id: string;
-  membershipId: string; // e.g. TK-MBR-DEV-2026-1042
-  clubId: string;
-  clubName: string;
-  studentId?: string;
-  studentName: string;
-  studentEmail: string;
-  college: string;
-  role: string;
-  joinedAt: string;
-  status: 'Active' | 'Alumni' | 'Inactive';
 }
 
 export interface StudentSegregationFilters {

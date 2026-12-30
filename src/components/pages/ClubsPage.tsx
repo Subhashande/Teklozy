@@ -6,16 +6,14 @@ import { ClubsLandingView } from '../clubs/ClubsLandingView';
 import { ClubDetailsView } from '../clubs/ClubDetailsView';
 import { StudentClubsDashboardView } from '../clubs/StudentClubsDashboardView';
 import { ClubAdminPortal } from '../clubs/ClubAdminPortal';
-import { TeklozyClub, ClubApplication, ClubMembership } from '../../types/clubs';
+import { TeklozyClub, ClubApplication } from '../../types/clubs';
 import {
   getClubs,
   loadClubs,
-  loadApplications,
-  loadMemberships,
+  getStudentClubApplications,
 } from '../../lib/clubsService';
 
 interface ClubsPageProps {
-  onNavigateHome: () => void;
   onScrollToLevel: (levelId: number) => void;
   onScrollToAchievements?: () => void;
   onOpenEvents: () => void;
@@ -27,7 +25,6 @@ interface ClubsPageProps {
 }
 
 export const ClubsPage: React.FC<ClubsPageProps> = ({
-  onNavigateHome,
   onScrollToLevel,
   onScrollToAchievements,
   onOpenEvents,
@@ -40,21 +37,15 @@ export const ClubsPage: React.FC<ClubsPageProps> = ({
   const [subView, setSubView] = useState<'discover' | 'detail' | 'my-applications' | 'admin'>('discover');
   const [clubs, setClubs] = useState<TeklozyClub[]>(() => loadClubs());
   const [selectedClubSlug, setSelectedClubSlug] = useState<string>('development-club');
-  const [applications, setApplications] = useState<ClubApplication[]>(() => loadApplications());
-  const [memberships, setMemberships] = useState<ClubMembership[]>(() => loadMemberships());
-  const [isLoading, setIsLoading] = useState(false);
+  const [applications, setApplications] = useState<ClubApplication[]>([]);
 
   const refreshData = async () => {
-    setIsLoading(true);
     try {
-      const clubList = await getClubs();
+      const [clubList, ownApplications] = await Promise.all([getClubs(), getStudentClubApplications()]);
       setClubs(clubList);
-      setApplications(loadApplications());
-      setMemberships(loadMemberships());
+      setApplications(ownApplications);
     } catch {
-      // fallback
-    } finally {
-      setIsLoading(false);
+      // Keep what is on screen.
     }
   };
 
@@ -125,7 +116,6 @@ export const ClubsPage: React.FC<ClubsPageProps> = ({
             </button>
             <StudentClubsDashboardView
               applications={applications}
-              memberships={memberships}
               onOpenClub={(slug) => handleSelectClub(slug)}
               onBrowseClubs={() => setSubView('discover')}
             />

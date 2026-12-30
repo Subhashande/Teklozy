@@ -1,12 +1,11 @@
 import React from 'react';
-import { ArrowRight, Sparkles, Layers, Terminal, Code2 } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 
 interface TeamCTAProps {
-  onOpenContact: () => void;
   onOpenOpportunities?: () => void;
 }
 
-export const TeamCTA: React.FC<TeamCTAProps> = ({ onOpenContact, onOpenOpportunities }) => {
+export const TeamCTA: React.FC<TeamCTAProps> = ({ onOpenOpportunities }) => {
   return (
     <section className="rounded-3xl bg-[#0B1526] text-white p-7 sm:p-10 lg:p-12 overflow-hidden relative shadow-xl border border-slate-800">
       {/* Background Ambient Radial Glow */}

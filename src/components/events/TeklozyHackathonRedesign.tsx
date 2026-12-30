@@ -3,53 +3,38 @@ import {
   ArrowUpRight,
   ArrowRight,
   Code2,
-  Zap,
   Users,
-  Laptop,
-  Ticket,
   Trophy,
   Sprout,
   HeartPulse,
   ChartNoAxesColumnIncreasing,
   Play,
-  CalendarDays,
   MapPin,
-  Target,
   Award,
   X,
   CheckCircle2,
   Lightbulb,
   ShieldCheck,
   Timer,
-  Layers,
   ChevronDown,
-  Flame,
   Workflow,
-  Medal,
   Sparkles,
-  Copy,
-  Check,
-  ExternalLink,
   Navigation,
   Globe,
-  CreditCard,
   Gift,
   FileText,
   Briefcase,
   UserPlus,
   LogIn,
 } from 'lucide-react';
-import { TeklozyEvent, EventRegistration, TeamMember } from '../../types/events';
+import { EventRegistration, TeamMember } from '../../types/events';
 import { checkHackathonRegistrationEligibility, registerForEvent } from '../../lib/eventsService';
 import { openRazorpayCheckout } from '../../lib/razorpayCheckout';
-import { getSavedProfile, getValidSession, isSupabaseConfigured } from '../../lib/supabase';
+import { getSavedProfile, getValidSession } from '../../lib/supabase';
 import { HACKATHON_TERMS, HACKATHON_TERMS_VERSION } from '../../lib/hackathonTerms';
 import { HackathonPassCard } from './HackathonPassCard';
 
 interface TeklozyHackathonRedesignProps {
-  event?: TeklozyEvent;
-  registeredEventIds?: string[];
-  onOpenMyRegistrations?: () => void;
   onRegisteredSuccess?: (reg: EventRegistration) => void;
   onOpenLogin?: (mode?: 'login' | 'signup') => void;
   onOpenProfile?: () => void;
@@ -427,9 +412,6 @@ function EarlyBirdPopup({
 }
 
 export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> = ({
-  event,
-  registeredEventIds = [],
-  onOpenMyRegistrations,
   onRegisteredSuccess,
   onOpenLogin,
   onOpenProfile,
@@ -556,7 +538,13 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
     if (preselectedTrack) updateReg('track', preselectedTrack);
     if (preselectedProblem) updateReg('problem', preselectedProblem);
 
-    const session = await getValidSession();
+    let session: Awaited<ReturnType<typeof getValidSession>>;
+    try {
+      session = await getValidSession();
+    } catch (err) {
+      setDialog(err instanceof Error ? err.message : 'Please try again.');
+      return;
+    }
     if (!session) {
       setAuthGateOpen(true);
       return;
@@ -745,23 +733,7 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
         throw new Error('Authentication required. Please log in with Google, GitHub, or email before paying.');
       }
 
-      // Block already-registered accounts/emails BEFORE opening Razorpay Checkout
-      await checkHackathonRegistrationEligibility(reg.email.trim());
-
-      const paymentProof = await openRazorpayCheckout({
-        teamSize: reg.teamSize,
-        accessToken: session.access_token,
-        receipt: `tk_hack_${Date.now()}`,
-        name: 'Teklozy Hackathon 2026',
-        description: `${reg.teamName.trim()} (${reg.teamSize} members)`,
-        prefill: {
-          name: reg.name.trim(),
-          email: reg.email.trim(),
-          contact: reg.phone.trim(),
-        },
-      });
-
-      const pendingPayload = {
+      const form = {
         eventId: 'teklozy-hackathon-2026',
         eventTitle: 'Teklozy Hackathon 2026',
         studentId: session?.user?.id,
@@ -785,15 +757,35 @@ export const TeklozyHackathonRedesign: React.FC<TeklozyHackathonRedesignProps> =
         motivation: `Selected Challenge: ${reg.problem} (${reg.track})`,
         challengeTitle: reg.problem,
         paymentAmount: totalFee,
+        termsAccepted,
+        termsVersion: HACKATHON_TERMS_VERSION,
+        teamMembersDetailed: detailedMembers,
+      };
+
+      // Block duplicate accounts and incomplete forms BEFORE opening Razorpay Checkout
+      await checkHackathonRegistrationEligibility(form);
+
+      const paymentProof = await openRazorpayCheckout({
+        teamSize: reg.teamSize,
+        accessToken: session.access_token,
+        receipt: `tk_hack_${Date.now()}`,
+        name: 'Teklozy Hackathon 2026',
+        description: `${reg.teamName.trim()} (${reg.teamSize} members)`,
+        prefill: {
+          name: reg.name.trim(),
+          email: reg.email.trim(),
+          contact: reg.phone.trim(),
+        },
+      });
+
+      const pendingPayload = {
+        ...form,
         paymentStatus: 'Paid' as const,
         orderId: paymentProof.razorpay_order_id,
         paymentTransactionId: paymentProof.razorpay_payment_id,
         razorpay_order_id: paymentProof.razorpay_order_id,
         razorpay_payment_id: paymentProof.razorpay_payment_id,
         razorpay_signature: paymentProof.razorpay_signature,
-        termsAccepted,
-        termsVersion: HACKATHON_TERMS_VERSION,
-        teamMembersDetailed: detailedMembers,
       };
 
       const PENDING_KEY = 'teklozy_pending_hackathon_registration_v1';

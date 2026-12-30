@@ -1,42 +1,33 @@
 import React, { useState } from 'react';
 import {
   Users,
-  Award,
   CheckCircle2,
   Clock,
-  ExternalLink,
   ChevronRight,
   ShieldCheck,
-  FileText,
   Sparkles,
-  Calendar,
   Copy,
 } from 'lucide-react';
-import { ClubApplication, ClubMembership, ClubApplicationStatus } from '../../types/clubs';
+import { ClubApplication, ClubApplicationStatus } from '../../types/clubs';
 
 interface StudentClubsDashboardViewProps {
   applications: ClubApplication[];
-  memberships: ClubMembership[];
   onOpenClub: (slug: string) => void;
   onBrowseClubs: () => void;
 }
 
 export const StudentClubsDashboardView: React.FC<StudentClubsDashboardViewProps> = ({
   applications,
-  memberships,
   onOpenClub,
   onBrowseClubs,
 }) => {
   const [selectedApp, setSelectedApp] = useState<ClubApplication | null>(
     applications[0] || null
   );
-  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const handleCopy = (text: string) => {
     if (typeof window !== 'undefined') {
       navigator.clipboard?.writeText(text);
-      setCopiedId(text);
-      setTimeout(() => setCopiedId(null), 2000);
     }
   };
 

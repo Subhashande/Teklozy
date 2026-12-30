@@ -39,4 +39,3 @@ export const ForgeHackathonSection: React.FC = () => {
   );
 };
 
-export default ForgeHackathonSection;

@@ -187,6 +187,12 @@ describe('Teklozy Clubs Registration → Supabase → Google Sheets Pipeline', (
       if (u.includes('/rest/v1/profiles')) {
         return new Response(JSON.stringify([{ role: roleToReturn }]), { status: 200 });
       }
+      if (u.includes('/rest/v1/club_applications') && (!opts.method || opts.method === 'GET')) {
+        return new Response(
+          JSON.stringify([{ id: 'TK-CLB-2026-77777', club_id: 'dev-club', status: 'Submitted' }]),
+          { status: 200 }
+        );
+      }
       if (u.includes('/rest/v1/club_applications') && opts.method === 'PATCH') {
         const body = JSON.parse(opts.body);
         return new Response(
@@ -206,6 +212,9 @@ describe('Teklozy Clubs Registration → Supabase → Google Sheets Pipeline', (
       }
       if (u.includes('oauth2.googleapis.com/token')) {
         return new Response(JSON.stringify({ access_token: 'g-tok', expires_in: 3600 }), { status: 200 });
+      }
+      if (u.includes('fields=sheets.properties.title')) {
+        return new Response(JSON.stringify({ sheets: [{ properties: { title: 'Development Club' } }] }), { status: 200 });
       }
       if (u.includes('A2:A')) {
         return new Response(JSON.stringify({ values: [['TK-CLB-2026-77777']] }), { status: 200 });

@@ -12,12 +12,6 @@ describe('Teklozy career journey source checks', () => {
     assert.match(config, /stageName:\s*'Stage 10/);
   });
 
-  it('should define career diagnostic options', () => {
-    assert.match(config, /export const CAREER_OPTIONS\s*=/);
-    assert.match(config, /Frontend Engineer/);
-    assert.match(config, /Backend Engineer/);
-  });
-
   it('should keep the journey path source defined', () => {
     assert.match(journeyPath, /SVG_PATH_D/);
     assert.match(journeyPath, /<path/);

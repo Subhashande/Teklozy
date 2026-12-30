@@ -2,37 +2,28 @@ import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
   Search,
-  Filter,
   Download,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Sparkles,
   FileText,
   ExternalLink,
-  ChevronRight,
   Megaphone,
   UserCheck,
-  Tag,
-  BookOpen,
 } from 'lucide-react';
 import {
   TeklozyClub,
   ClubApplication,
-  ClubMembership,
   ClubApplicationStatus,
-  SkillProficiency,
 } from '../../types/clubs';
 import {
   getAllClubApplications,
   updateClubApplicationStatus,
-  addClubReviewerNote,
   filterApplicants,
   computeApplicantSegregationTags,
   exportApplicantsToCsv,
   addClubAnnouncement,
 } from '../../lib/clubsService';
 import { getSecureResumeViewUrl } from '../../lib/storageService';
+
+const REVIEWER_NAME = 'Admissions Committee';
 
 interface ClubAdminPortalProps {
   clubs: TeklozyClub[];
@@ -46,20 +37,17 @@ export const ClubAdminPortal: React.FC<ClubAdminPortalProps> = ({
   onClose,
 }) => {
   const [applications, setApplications] = useState<ClubApplication[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
 
   // Segregation Filters
   const [selectedClubId, setSelectedClubId] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [skillFilter, setSkillFilter] = useState<string>('all');
-  const [proficiencyFilter, setProficiencyFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Active applicant drawer
   const [activeApp, setActiveApp] = useState<ClubApplication | null>(null);
   const [newNote, setNewNote] = useState('');
-  const [reviewerName, setReviewerName] = useState('Admissions Committee');
   const [isUpdating, setIsUpdating] = useState(false);
   const [resumeDownloadUrl, setResumeDownloadUrl] = useState<string | null>(null);
 
@@ -72,14 +60,11 @@ export const ClubAdminPortal: React.FC<ClubAdminPortalProps> = ({
   const [annContent, setAnnContent] = useState('');
 
   const loadData = async () => {
-    setIsLoading(true);
     try {
       const data = await getAllClubApplications();
       setApplications(data);
     } catch {
       // fallback
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -108,7 +93,7 @@ export const ClubAdminPortal: React.FC<ClubAdminPortalProps> = ({
         appId,
         newStatus,
         newNote,
-        reviewerName
+        REVIEWER_NAME
       );
       setApplications((prev) => prev.map((a) => (a.id === appId ? updated : a)));
       setActiveApp(updated);
@@ -124,7 +109,12 @@ export const ClubAdminPortal: React.FC<ClubAdminPortalProps> = ({
     if (!activeApp || !newNote.trim()) return;
     setIsUpdating(true);
     try {
-      const updated = await addClubReviewerNote(activeApp.id, newNote.trim(), reviewerName);
+      const updated = await updateClubApplicationStatus(
+        activeApp.id,
+        activeApp.status,
+        newNote.trim(),
+        REVIEWER_NAME
+      );
       setApplications((prev) => prev.map((a) => (a.id === activeApp.id ? updated : a)));
       setActiveApp(updated);
       setNewNote('');
@@ -151,7 +141,6 @@ export const ClubAdminPortal: React.FC<ClubAdminPortalProps> = ({
     status: statusFilter as any,
     currentYear: yearFilter,
     skillName: skillFilter,
-    proficiency: proficiencyFilter as any,
     searchQuery,
   });
 

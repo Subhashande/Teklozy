@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 // 10-Stage S-Curve River Path threading directly through image spaces from Stage 1 (right) to Stage 2 (left) and alternating through all 10 stages
-export const SVG_PATH_D =
+const SVG_PATH_D =
   'M 860 40 L 860 380 C 860 780, 340 780, 340 1180 C 340 1570, 860 1570, 860 1960 C 860 2350, 340 2350, 340 2740 C 340 3130, 860 3130, 860 3520 C 860 3910, 340 3910, 340 4300 C 340 4690, 860 4690, 860 5080 C 860 5470, 340 5470, 340 5860 C 340 6250, 860 6250, 860 6640 C 860 7030, 340 7030, 340 7420 L 340 7700';
 
 interface JourneyPathProps {
@@ -142,4 +142,3 @@ export const JourneyPath: React.FC<JourneyPathProps> = ({ containerRef }) => {
   );
 };
 
-export default JourneyPath;
